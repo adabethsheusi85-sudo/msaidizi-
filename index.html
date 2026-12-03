@@ -5138,8 +5138,8 @@ function syncAndalioHeader(){
   const grade = document.getElementById('an_grade').value || "";
   const subject = document.getElementById('an_subject').value || "";
   const duration = document.getElementById('an_duration').value || "";
-  document.getElementById('lp_class').value = grade;
-  document.getElementById('lp_subject').value = subject;
+  document.getElementById('lp_class').value = (window.MsEM && MsEM.gradeLabel(grade, subject)) || grade;
+  document.getElementById('lp_subject').value = (window.MsEM && MsEM.subjectLabel(subject, grade)) || subject;
   document.getElementById('lp_time').value = duration;
 }
 
@@ -5171,7 +5171,8 @@ function initAndalioPaper(){
 /* ---- Andalio: linatengenezwa ndani ya programu (bila AI, bila mtandao) ---- */
 function lpTieRec(grade, subject){
   const key = { "History ya Tanzania na Maadili":"Historia ya Tanzania na Maadili", "Sayansi na Teknolojia":"Sayansi" }[subject] || subject;
-  return (typeof MTAALA_TIE !== 'undefined' && MTAALA_TIE[grade] && MTAALA_TIE[grade][key]) || null;
+  const _r = (typeof MTAALA_TIE !== 'undefined' && MTAALA_TIE[grade] && MTAALA_TIE[grade][key]) || null;
+  return (window.MsEM && _r) ? MsEM.tieRec(grade, subject, key, _r) : _r;   // English Medium: nakala iliyotafsiriwa; vinginevyo rec ya asili
 }
 function lpNormTxt(x){ return (x||'').toLowerCase().replace(/[^\p{L}\p{N}\s]/gu,' ').replace(/\s+/g,' ').trim(); }
 // Mada ndogo (kutoka mtaala) zinazopendekezwa kwenye kisanduku cha "Mada ndogo"
@@ -5325,7 +5326,8 @@ function generateAndalio(){
   syncAndalioHeader();
   btns.forEach(b=>{ b.disabled = true; });
   try{
-    const L = (typeof azLang === 'function') ? azLang(subject) : 'sw';
+    const EMA = window.MsEM ? MsEM.andalio(grade, subject) : null;   // null = Kiswahili Medium (hakuna mabadiliko)
+    const L = EMA ? EMA.lang : ((typeof azLang === 'function') ? azLang(subject) : 'sw');
     const TX = LP_TXT[L], TP = LP_TPL[L];
     const kind = lpKind(subject);
     // Mtaala unatumika kwa mada kuu/mada ndogo tu. Maudhui ya andalio yanatoka kwenye kipengele alichoandika mwalimu pekee.
@@ -5369,13 +5371,13 @@ function generateAndalio(){
       set('lp_specificCompetence', `${match.mn.n} ${match.mn.j}. ${TX.specU(T)}`);
       set('lp_specificActivity', TX.specActU(T));
     } else {
-      set('lp_mainCompetence', TX.mainU(subject, T));
+      set('lp_mainCompetence', TX.mainU(EMA ? EMA.subject : subject, T));
       set('lp_specificCompetence', TX.specU(T));
       set('lp_specificActivity', TX.specActU(T));
     }
     set('lp_mainActivity', TX.mainAct(T));
     set('lp_resources', resources);
-    set('lp_references', TX.ref(subject, grade));
+    set('lp_references', TX.ref(EMA ? EMA.subject : subject, EMA ? EMA.grade : grade));
     set('lp_remarks', TX.rem + (extra ? ('\n' + TX.extra + extra) : ''));
     buildAndalioProcessRows(stages, true);
 
@@ -6360,7 +6362,10 @@ async function generateAzimio(){
     const recKey = ({ "History ya Tanzania na Maadili":"Historia ya Tanzania na Maadili", "Sayansi na Teknolojia":"Sayansi" })[subject] || subject;
     const rec = (MTAALA_TIE[grade] && MTAALA_TIE[grade][recKey]) || null;
     // Lugha ya maudhui ya Azimio: Sekondari = kulingana na somo (lugha rasmi ya ufundishaji); Msingi = kama zamani
-    const LG = azLangFor(subject, grade, rec);
+    // English Medium (Msingi): MsEM.route inarudisha null kwa Kiswahili Medium (hakuna mabadiliko); `rec` ya asili ndiyo inayotumwa kwa seva
+    const EM = (window.MsEM && rec) ? MsEM.route(grade, subject, recKey, rec) : null;
+    const recU = EM ? EM.rec : rec;
+    const LG = EM ? EM.lang : azLangFor(subject, grade, rec);
     const isSec = lay.secondary;
     let scopeLabel = lay.junior
       ? `Muhula wa Kwanza na wa Pili hadi ${lay.cap.name}, wiki ya 2 (kisha maandalizi ya Mtihani wa Taifa — ${lay.cap.exam})`
@@ -6373,6 +6378,7 @@ async function generateAzimio(){
       scopeLabel = 'Muhula wa Kwanza na wa Pili hadi Novemba, wiki ya 3 (Novemba wiki ya 4 = mtihani)';
     }
 
+    if(EM) scopeLabel = MsEM.scope(lay);
     // Azimio sasa linatengenezwa kwenye seva (Worker) ili kikomo cha trial kidhibitiwe huko.
     if(typeof PH_PROXY_URL === 'undefined' || !PH_PROXY_URL) throw new Error('Anwani ya seva (PH_PROXY_URL) haijawekwa kwenye faili.');
     let token;
@@ -6405,7 +6411,7 @@ async function generateAzimio(){
 
     // Kinga: seva ikirudisha safu chache kuliko wiki, usipoteze jedwali zima — jaza safu tupu na toa onyo
     const srvRows = Array.isArray(az.rows) ? az.rows : [];
-    const missingRows = ((lay.junior || isSec || azIsFewTopics(grade, recKey, plan)) && rec) ? 0 : Math.max(0, slots.length - srvRows.length);
+    const missingRows = ((lay.junior || isSec || EM || azIsFewTopics(grade, recKey, plan)) && rec) ? 0 : Math.max(0, slots.length - srvRows.length);
     const blankRow = (sl)=> AZ_HEADERS.map((h,ci)=> ci===4 ? (sl.month||'') : ci===5 ? (sl.wom||'') : '');
     const brkAt = {}; lay.breaks.forEach(b=>{ (brkAt[b.at] = brkAt[b.at] || []).push(b); });
     const brkRow = (b)=>{
@@ -6421,7 +6427,7 @@ async function generateAzimio(){
     // Kanuni ya kuunganisha wiki: inatumika kwa Darasa la 5 Historia pekee (mada chache). Masomo mengine hayabadiliki.
     const g5Hist = azIsFewTopics(grade, recKey, plan);
     // Sekondari yenye data ya mtaala (Kidato 1 na 2): safu zinajengwa hapa kwa lugha ya somo (hazitegemei seva kwa maudhui; seva bado inakagua kikomo/usajili)
-    const jr = ((lay.junior || g5Hist || isSec) && rec) ? azBuildJuniorRows(rec, slots, subject, LG, grade, { noRev: g5Hist, secondary: isSec }) : null;
+    const jr = ((lay.junior || g5Hist || isSec || EM) && rec) ? azBuildJuniorRows(recU, slots, EM ? EM.subject : subject, LG, EM ? EM.grade : grade, { noRev: g5Hist, secondary: isSec }) : null;
     // Wiki ya Mtihani (mwalimu hujaza tarehe) na wiki ya Kufunga — hupitia njia ileile ya mistari ya likizo (inafanya kazi kwenye Word, Chapisha na Nakili)
     const examRow = (sl)=>({ brk:true, split:6,
       left: sl.examType==='mid'
@@ -6449,19 +6455,20 @@ async function generateAzimio(){
     let auditProblems = [];
     if(jr && g5Hist){
       rows = azMergeWeeks(rows);
-      auditProblems = azAuditMerged(rows, rec, slots);   // ukaguzi wa ndani kabla ya preview
+      auditProblems = azAuditMerged(rows, recU, slots);   // ukaguzi wa ndani kabla ya preview
       if(auditProblems.length) throw new Error('Ukaguzi wa ndani umeshindwa, azimio halijaonyeshwa: ' + auditProblems.join('; ') + '.');
     }
 
     const secProblems = azSecAudit(lay);   // ukaguzi wa mwisho wa kalenda ya Sekondari
     const headLabelEl = document.getElementById('az_headLabel');
-    if(headLabelEl) headLabelEl.textContent = `AZIMIO LA KAZI — ${subject.toUpperCase()}`;
+    if(headLabelEl) headLabelEl.textContent = EM ? ('SCHEME OF WORK — ' + EM.subject.toUpperCase()) : `AZIMIO LA KAZI — ${subject.toUpperCase()}`;
+    const HDR = EM ? MsEM.headers() : AZ_HEADERS, LB = EM ? MsEM.labels() : null;
 
     // ----- Jedwali la kalenda (linaonekana juu ya azimio) -----
 
-    let html = `<div class="az-info"><p><strong>Jina la Shule:</strong> ${escapeHtml(school)}</p><p><strong>Jina la Mwalimu:</strong> ${escapeHtml(teacher)}</p>${az && az.docId ? '<p><strong>Document ID:</strong> ' + escapeHtml(az.docId) + '</p>' : ''}` +
-      `<p><strong>Darasa:</strong> ${escapeHtml(grade)} &nbsp; <strong>Somo:</strong> ${escapeHtml(subject)} &nbsp; <strong>Kipindi:</strong> ${escapeHtml(scopeLabel)} &nbsp; <strong>Mwaka:</strong> ${escapeHtml(year)}</p></div>`;
-    html += `<h3>Azimio la Kazi (Scheme of Work) — ${escapeHtml(scopeLabel)}</h3>` + azHtmlTable(AZ_HEADERS, rows, 'az-table');
+    let html = `<div class="az-info"><p><strong>${LB ? LB.school : 'Jina la Shule'}:</strong> ${escapeHtml(school)}</p><p><strong>${LB ? LB.teacher : 'Jina la Mwalimu'}:</strong> ${escapeHtml(teacher)}</p>${az && az.docId ? '<p><strong>Document ID:</strong> ' + escapeHtml(az.docId) + '</p>' : ''}` +
+      `<p><strong>${LB ? LB.grade : 'Darasa'}:</strong> ${escapeHtml(EM ? EM.grade : grade)} &nbsp; <strong>${LB ? LB.subject : 'Somo'}:</strong> ${escapeHtml(EM ? EM.subject : subject)} &nbsp; <strong>${LB ? LB.period : 'Kipindi'}:</strong> ${escapeHtml(scopeLabel)} &nbsp; <strong>${LB ? LB.year : 'Mwaka'}:</strong> ${escapeHtml(year)}</p></div>`;
+    html += `<h3>${LB ? LB.title : 'Azimio la Kazi (Scheme of Work)'} — ${escapeHtml(scopeLabel)}</h3>` + azHtmlTable(HDR, rows, 'az-table');
     let note = '';
     if(missingRows) note += `Onyo: seva ilirudisha wiki ${srvRows.length} kati ya ${slots.length}; wiki ${missingRows} zimeachwa wazi — bonyeza "Tengeneza" tena. `;
     if(isSec && plan){
@@ -6487,12 +6494,14 @@ async function generateAzimio(){
       const totalUsable = usable1;
       if(data.seq.length > totalUsable + 0) note += ` Kumbuka: mtaala una wiki ${data.seq.length} lakini kalenda ina wiki ${totalUsable} za kufundisha — baadhi ya mada za mwisho hazikutoshea.`;
     }
+    if(EM) note = MsEM.note({ jr, lay, slots, plan, g5Hist, rec: recU, missing: EM.missing });   // Maelezo ya chini kwa Kiingereza
     html += `<p>${escapeHtml(note)}</p>`;
 
     // ----- Toleo la maandishi (kwa kitufe cha Nakili) -----
-    const flat = rows.map(r=> r.brk ? [r.left, r.right].concat(Array(AZ_HEADERS.length-2).fill('')) : r);
+    const flat = rows.map(r=> r.brk ? [r.left, r.right].concat(Array(HDR.length-2).fill('')) : r);
     let out = `AZIMIO LA KAZI — ${subject.toUpperCase()}\n\nJina la Shule: ${school}\nJina la Mwalimu: ${teacher}${az && az.docId ? '\nDocument ID: ' + az.docId : ''}\nDarasa: ${grade}    Somo: ${subject}    Kipindi: ${scopeLabel}    Mwaka: ${year}\n\n`;
-    out += mdTable(AZ_HEADERS, flat) + '\n' + note;
+    if(EM) out = MsEM.textHead({ subject: EM.subject, school, teacher, docId: az && az.docId, grade: EM.grade, scope: scopeLabel, year });
+    out += mdTable(HDR, flat) + '\n' + note;
 
     const outEl = document.getElementById('az_output');
     outEl.innerHTML = html;
@@ -13844,6 +13853,8 @@ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded'
 })();
 </script>
 <script src="nukuu-9.js"></script>
+<script src="english-medium-data-1.js"></script>
+<script src="english-medium-1.js"></script>
 </body>
 </html>
 
