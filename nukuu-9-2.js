@@ -297,7 +297,7 @@ function nkContPrompt(i, txt){
 }
 /* Mada isiyo na vipengele: AI inapanga vichwa 3–6 kwanza, kisha kila kichwa kinakuwa sehemu yake */
 async function nkOutline(c, onWait){
-  var raw = await nkAI(hdr(c) + 'Gawa mada hii ndogo katika vipengele vya kufundisha, kwa mpangilio wa kimantiki; kila kipengele kiwe na kazi yake na kisirudie kingine. ' +
+  var raw = await nkAI(hdr(c) + (c.items.length ? 'Vipengele vya mtaala vinavyopaswa kufunikwa ndani ya mgawanyo: ' + c.items.join('; ') + '.\n' : '') + 'Gawa mada hii ndogo katika vipengele vya kufundisha, kwa mpangilio wa kimantiki; kila kipengele kiwe na kazi yake na kisirudie kingine. ' +
     'Idadi ilingane na upana wa mada: mada nyembamba vipengele 3, mada pana hadi 6. Usijumuishe Utangulizi, Mifano, Muhtasari wala Maswali (hivyo huongezwa baadaye). ' +
     'Andika kichwa kimoja kwa kila mstari, bila namba, bila alama, bila maelezo.', 500, onWait);
   var seen = {}, out = [];
@@ -658,7 +658,7 @@ async function start(){
   st.kind = st.mode;
   if(st.mode === 'mtaala'){
     if(!t.sub){ status('Chagua mada ndogo kutoka mtaala au andika mada.', true); return; }
-    if(c.ngazi === 'sekondari' && !c.items.length){   // mada bila vipengele: panga vichwa kwanza (kinga dhidi ya marudio)
+    if(c.ngazi === 'sekondari' && c.items.length < 3){   // mada bila vipengele (au vipengele chini ya 3): panga vichwa kwanza (kinga dhidi ya marudio)
       st.stop = false; setBusy(true); status('Inapanga vichwa vya mada…');
       try{ var heads = await nkOutline(c, nkWaitMsg); if(heads.length >= 3) c.items = heads; }
       catch(e){ if(e && e.nkStop){ setBusy(false); status('Imesimamishwa.'); return; } }   // makosa mengine: tumia mpango wa kawaida
@@ -912,7 +912,7 @@ if(window.__NK_TEST__){ window.__nk = { autosave:autosave, savedGet:savedGet, re
 function ready(fn){ if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn); else fn(); }
 function bootRetry(){
   var ok = false, err = '';
-  if(NK.tries === 0) nkDiag('nukuu.js imepakia ✔ (toleo 8) — inaanzisha kadi…', true);
+  if(NK.tries === 0) nkDiag('nukuu.js imepakia ✔ (toleo 9-2) — inaanzisha kadi…', true);
   try{ ok = boot() === true; }catch(e){ err = String((e && e.message) || e); console.warn('nukuu.js haikuanza:', e); }
   if(ok){ nkDiag('✔ Nukuu imeanza: kadi (nk_card) imeundwa kwenye Dashibodi.', true); }
   else{
