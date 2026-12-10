@@ -1,0 +1,338 @@
+/* ============================================================================
+   sec-exam-2.js — MITIHANI YA SEKONDARI KWA TEMPLATE YA SOMO (NECTA)            Toleo 2
+   Toleo 2: subira ya kikomo cha maombi (inasubiri na kujaribu tena), pumziko kati ya sehemu, kuendelea sehemu zilizokamilika,
+   Kidato 1 na 2 zinatumia FTNA, History ya FTNA imeongezwa. Inahitaji sec-exam-data-2.js (si data-1).
+   Faili linalojitegemea: HALIBADILISHI msimbo wowote uliopo kwenye index.html.
+   Ukiondoa mistari miwili ya <script> (sec-exam-data-2.js na sec-exam-2.js), app inarudi kama ilivyokuwa.
+   Linahitaji: sec-exam-data-2.js (templates), na vitu vilivyopo tayari: generateMitihani, callClaude, examData, examMeta,
+   mtWarning, mtShowWarning, renderExamEditor, mtNormSchool, mtSeedRandom, mtBuildVariantNote, mtApplySchoolHeader,
+   mtRecentSave, currentNgazi, secT (hiari).
+   Jinsi linavyofanya kazi:
+   - Sekondari tu, na tu Kidato/somo lenye template kwenye sec-exam-data-2.js (sasa: Kidato 4 = CSEE 2022, Kidato 2 = FTNA 2026).
+   - Muundo wa mtihani (papers, muda, sehemu, idadi ya maswali, alama) unatoka kwenye template ya somo — hakuna "Question Type"
+     ya kuchagua na hakuna format moja ya masomo yote.
+   - Kidato/somo lisilo na template (mf. Kidato 1 na 3, Civics/Commerce ya Kidato 2): generateMitihani ya awali inafanya kazi kama kawaida.
+   - Primary Exam Generator, Azimio, Andalio, Notes, Firebase na malipo havigusiwi.
+   - Practical paper haitengenezwi (inatajwa tu kwenye ujumbe); karatasi ya theory pekee ndiyo inatengenezwa.
+   ========================================================================== */
+(function(){
+'use strict';
+if(window.__secExamLoaded) return; window.__secExamLoaded = true;
+
+var D = window.SEC_EXAM_TEMPLATES;
+if(!D || !D.templates){ try{ console.warn('sec-exam: sec-exam-data-2.js haijapakia — generateMitihani ya awali inatumika.'); }catch(e){} return; }
+var prev = window.generateMitihani;
+if(typeof prev !== 'function'){ try{ console.warn('sec-exam: generateMitihani haipo.'); }catch(e){} return; }
+
+function $(id){ return document.getElementById(id); }
+function en(sw, e){ try{ return (typeof secT === 'function') ? secT(sw, e) : e; }catch(x){ return e; } }
+
+/* ---------- Kutafuta template ---------- */
+var INDEX = {};
+Object.keys(D.templates).forEach(function(k){ var t = D.templates[k]; INDEX[String(t.level).toLowerCase() + '|' + t.appSubject] = k; });
+function isSecondary(){ try{ return currentNgazi === 'sekondari'; }catch(e){ return false; } }
+function templateFor(grade, subject){
+  if(!isSecondary()) return null;
+  var level = D.formLevel[grade]; if(!level) return null;
+  var id = INDEX[level + '|' + subject];
+  return id ? D.templates[id] : null;
+}
+function theoryPaper(tpl){ var ps = tpl.rubric.papers, i; for(i=0;i<ps.length;i++) if(ps[i].kind === 'theory') return ps[i]; return null; }
+
+/* ---------- Lugha na lebo ---------- */
+var LBL = {
+  en:{ section:'SECTION', marks:'Marks', time:'TIME', total:'TOTAL MARKS', hours:'Hours', minutes:'Minutes', questions:'QUESTIONS', form:'FORM',
+       all:'Answer all questions', choose:function(n){ return 'Answer any ' + num(n,'en') + ' (' + n + ') question' + (n>1?'s':'') + ' only'; } },
+  sw:{ section:'SEHEMU', marks:'Alama', time:'MUDA', total:'JUMLA YA ALAMA', hours:'Saa', minutes:'Dakika', questions:'MASWALI', form:'KIDATO',
+       all:'Jibu maswali yote', choose:function(n){ return 'Jibu maswali ' + num(n,'sw') + ' (' + n + ') tu'; } }
+};
+function num(n, l){ var e=['zero','one','two','three','four','five'], s=['sifuri','moja','mbili','matatu','manne','matano']; return (l==='sw'?s:e)[n] || String(n); }
+var ROM = ['i','ii','iii','iv','v','vi','vii','viii','ix','x','xi','xii','xiii','xiv','xv','xvi','xvii','xviii','xix','xx'];
+function roman(i){ return ROM[i] || String(i+1); }
+function gradeLabel(grade, l){ var m = /(\d+)/.exec(grade||''); var r = ['','I','II','III','IV','V','VI']; return m ? (l==='sw' ? ('KIDATO ' + m[1]) : ('FORM ' + r[+m[1]])) : String(grade||'').toUpperCase(); }
+function timeText(min, l){
+  if(!min) return ''; var h = Math.floor(min/60), m = min % 60, L = LBL[l];
+  return l==='sw' ? (L.hours + ' ' + h + (m ? (' ' + L.minutes + ' ' + m) : '')) : (h + ' ' + L.hours + (m ? (' ' + m + ' ' + L.minutes) : ''));
+}
+
+/* ---------- Mpango wa mada (uzito wa ToS pale mada za mwalimu zinapolingana) ---------- */
+var STOP = /^(and|the|of|for|with|from|into|their|using|use|demonstrate|demonstrating|understanding|mastery|basic|different|various|concepts?|principles?|about|that|this|are|its|kwa|na|ya|wa|za|katika|kuhusu)$/;
+function toks(s){ return String(s||'').toLowerCase().replace(/[^a-z0-9\u00c0-\u024f\s]/g,' ').split(/\s+/).filter(function(w){ return w.length >= 4 && !STOP.test(w); }); }
+function tosRows(tpl){
+  var t = tpl.tableOfSpecifications;
+  if(t.unit === 'topic'){ var tb = t.tables[0]; return (tb ? tb.rows : []).map(function(r){ return { name:r.topic, w:r.weightPercent }; }); }
+  return t.rows.map(function(r){ return { name:r.competence, w:r.weightPercent }; });
+}
+function planTopics(tpl, text){
+  var mine = String(text||'').split(/[\n,;]+/).map(function(s){ return s.trim(); }).filter(function(s){ return s.length > 1; });
+  var rows = tosRows(tpl), out = [], matchedAny = false;
+  mine.forEach(function(tp){
+    var tk = toks(tp), best = 0, hit = [];
+    rows.forEach(function(r){
+      var rk = toks(r.name), c = 0; tk.forEach(function(w){ if(rk.indexOf(w) >= 0) c++; });
+      if(c > best){ best = c; hit = [r]; } else if(c === best && c > 0){ hit.push(r); }
+    });
+    var w = null;
+    if(best > 0){ matchedAny = true; w = hit.reduce(function(a,r){ return a + (r.w || 0); }, 0) / hit.length; }
+    out.push({ name:tp, w:w });
+  });
+  var known = out.filter(function(o){ return o.w != null; });
+  var avg = known.length ? known.reduce(function(a,o){ return a + o.w; }, 0) / known.length : 1;
+  out.forEach(function(o){ if(o.w == null) o.w = avg; });
+  var sum = out.reduce(function(a,o){ return a + o.w; }, 0) || 1;
+  out.forEach(function(o){ o.p = Math.round(o.w / sum * 100); });
+  return { list: out, weighted: matchedAny };
+}
+function planText(plan){
+  if(!plan.list.length) return '';
+  return (plan.weighted ? 'Spread the questions across these topics roughly in proportion to the weights (weights come from the official Table of Specifications where a topic matched; otherwise an average weight is used):\n'
+                        : 'Spread the questions evenly across these topics:\n') +
+    plan.list.map(function(o){ return '- ' + o.name + (plan.weighted ? ' (about ' + o.p + '%)' : ''); }).join('\n');
+}
+
+/* ---------- Maelezo ya aina za maswali (kwa AI tu — si chaguo la mwalimu) ---------- */
+var QT = {
+  'multiple-choice':'a multiple-choice question made of {n} items, each with options A, B, C and D and exactly one correct answer ({e} mark each)',
+  'matching':'a matching-items question with {n} items: List A has {n} items, List B has exactly {n} lettered options (A, B, C, ...), one correct match per item ({e} mark each)',
+  'short-answer':'a short-answer question worth {m} marks, with parts (a), (b), ... whose marks add up to exactly {m}',
+  'essay':'an essay question worth {m} marks (may have parts whose marks add up to exactly {m})',
+  'structured':'a structured question worth {m} marks, with parts (a), (b), (c) ... whose marks add up to exactly {m}',
+  'essay-or-structured':'an essay or structured question worth {m} marks (parts, if any, add up to exactly {m})',
+  'structured-essay':'a structured essay question worth {m} marks (parts add up to exactly {m})',
+  'essay-structured-composition':'an essay, structured or composition question worth {m} marks',
+  'structured-case-study':'a structured question based on a short case study or project, worth {m} marks (parts add up to exactly {m})',
+  'problem-solving':'a problem-solving / recording-of-transactions question worth {m} marks (parts add up to exactly {m})',
+  'unspecified':'a question worth {m} marks (parts, if any, add up to exactly {m})'
+};
+function qDesc(q){
+  var t = QT[q.type] || QT.unspecified;
+  return t.replace(/\{n\}/g, q.items).replace(/\{e\}/g, q.marksEach).replace(/\{m\}/g, q.marks);
+}
+
+/* ---------- JSON ya AI ---------- */
+function parseJson(raw){
+  var s = String(raw||'').replace(/```json|```/g,'').trim(), i = s.indexOf('{'), j = s.lastIndexOf('}');
+  if(i >= 0 && j > i) s = s.slice(i, j+1);
+  try{ return JSON.parse(s); }catch(e){}
+  try{ if(typeof mtEscapeControlChars === 'function') return JSON.parse(mtEscapeControlChars(s)); }catch(e){}
+  return null;
+}
+function validSection(sp, data){
+  if(!data || !Array.isArray(data.questions) || data.questions.length !== sp.questions.length) return false;
+  for(var i=0;i<sp.questions.length;i++){
+    var q = sp.questions[i], d = data.questions[i];
+    if(!d) return false;
+    if(q.items){ if(!Array.isArray(d.items) || d.items.length !== q.items) return false; for(var k=0;k<d.items.length;k++) if(!d.items[k] || !String(d.items[k].text||'').trim()) return false; }
+    else if(!String(d.text||'').trim()) return false;
+  }
+  return true;
+}
+
+/* ---------- Prompt ya sehemu moja ---------- */
+function sectionPrompt(tpl, paper, sp, ctx){
+  var A = D.appendix, verbs = Object.keys(A.bloomVerbs).map(function(k){ return k + ': ' + A.bloomVerbs[k].slice(0,7).join(', '); }).join('; ');
+  var spec = sp.questions.map(function(q){ return 'Question ' + q.no + ': ' + qDesc(q); }).join('\n');
+  var schema = '{"questions":[' + sp.questions.map(function(q){
+    if(q.type === 'multiple-choice') return '{"no":' + q.no + ',"instruction":"short instruction","items":[{"text":"stem\\nA. ...\\nB. ...\\nC. ...\\nD. ...","answer":"B"}]}';
+    if(q.type === 'matching') return '{"no":' + q.no + ',"instruction":"short instruction that also lists ALL List B options as A. ... B. ...","items":[{"text":"List A item","answer":"C"}]}';
+    return '{"no":' + q.no + ',"text":"full question text (use \\n for new lines)","answer":"marking guide that allocates the marks"}';
+  }).join(',') + ']}';
+  var langLine = ctx.lang === 'sw' ? 'Write everything in clear, standard Kiswahili (sanifu).' : 'Write everything in clear English.';
+  var math = /Mathematics|Hisabati/i.test(tpl.subjectName) ? '\nUse plain-text mathematical notation (for example x^2, 3/4, sqrt(x)); do not use LaTeX; do not depend on diagrams.' : '\nDo not refer to diagrams, graphs or tables that are not written out in the question itself.';
+  var seen = ctx.seen.length ? ('\nDo NOT repeat or paraphrase these questions already set in this paper:\n- ' + ctx.seen.slice(-25).join('\n- ')) : '';
+  return 'You are a NECTA-style examination setter in Tanzania. Set SECTION ' + sp.id + ' of the ' + tpl.subjectName + ' examination for ' + ctx.gradeLabel + '.\n' +
+    'The paper format is fixed by the official examination format (' + D.levelLabels[String(tpl.level).toLowerCase()] + ', subject ' + tpl.subjectCode + '). Follow it exactly: do not add, remove or merge questions and do not change the marks.\n\n' +
+    'THIS SECTION (' + sp.marks + ' marks):\n' + spec + '\n\n' +
+    'TOPICS THE TEACHER HAS TAUGHT (questions must come only from these):\n' + ctx.topics + '\n' + (ctx.plan ? (ctx.plan + '\n') : '') + '\n' +
+    'QUALITY RULES: use only accurate subject knowledge; never invent statistics, dates, names or quotations; use Tanzanian and African contexts where suitable; ' +
+    'start each question with a clear action verb (for example ' + verbs + '); avoid vague words such as ' + A.vagueWordsToAvoid.slice(0,10).join(', ') + ' and phrases such as "Write short notes". ' +
+    'Where a question has parts, show the marks of each part in brackets and make them add up exactly to the marks of the question.' + math + '\n' + langLine + seen + '\n\n' +
+    'Reply with JSON ONLY (no markdown fences, no extra text) in exactly this shape, with one entry per question in the order above:\n' + schema + '\nMake sure the JSON is valid.';
+}
+
+/* ---------- Kuomba AI kwa subira (kikomo cha maombi / 429) ---------- */
+var WAITS = [12000, 25000, 40000];
+function sleep(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+function isLimit(err){ var m = String((err && err.message) || ''); return /kikomo|429|rate|limit|too many/i.test(m); }
+async function ask(prompt, maxTok, progress){
+  var i = 0;
+  while(true){
+    try{ return await callClaude(prompt, maxTok); }
+    catch(err){
+      if(!isLimit(err) || i >= WAITS.length) throw err;
+      var sec = Math.round(WAITS[i] / 1000); i++;
+      for(var left = sec; left > 0; left--){
+        if(progress) progress(null, null, null, en('Kikomo cha maombi — inasubiri sekunde ', 'Rate limit reached — waiting seconds: ') + left);
+        await sleep(1000);
+      }
+    }
+  }
+}
+
+/* ---------- Kutengeneza sehemu moja ---------- */
+async function genSection(tpl, paper, sp, ctx, progress){
+  var data = null, tries = 0, warn = '';
+  while(tries < 2){
+    tries++;
+    var raw = await ask(sectionPrompt(tpl, paper, sp, ctx), sp.questions.length > 4 ? 4600 : 3800, progress);
+    data = parseJson(raw);
+    if(validSection(sp, data)) { warn = ''; break; }
+    warn = 'Section ' + sp.id + ' did not come back complete; please check it or press Generate again.';
+    if(!data) data = null;
+  }
+  if(!data || !Array.isArray(data.questions)) throw new Error('Section ' + sp.id + ' failed');
+  var L = LBL[ctx.lang], rows = [], ans = [];
+  sp.questions.forEach(function(q, qi){
+    var d = data.questions[qi] || {};
+    if(q.items){
+      rows.push({ roman:'', text: q.no + '. ' + String(d.instruction||'').trim(), marks:0 });
+      ans.push('Question ' + q.no);
+      (d.items||[]).slice(0, q.items).forEach(function(it, k){
+        rows.push({ roman: roman(k), text: String(it.text||'').trim(), marks: q.marksEach });
+        ans.push(roman(k) + '. ' + String(it.answer||'?').trim().toUpperCase().slice(0,3));
+        ctx.seen.push(String(it.text||'').split('\n')[0].slice(0,80));
+      });
+    } else {
+      rows.push({ roman: String(q.no), text: String(d.text||'').trim(), marks: q.marks });
+      ans.push('Question ' + q.no + ' (' + q.marks + ' ' + L.marks.toLowerCase() + ')\n' + String(d.answer||'').trim());
+      ctx.seen.push(String(d.text||'').replace(/\s+/g,' ').slice(0,80));
+    }
+  });
+  var rule = sp.answerRule === 'all' ? L.all : L.choose(sp.choose);
+  var extra = (sp.compulsoryQuestions ? (ctx.lang==='sw' ? ' (swali la kwanza ni la lazima)' : ' (the first question is compulsory)') : '');
+  var sec = (sp.id === '-')
+    ? { heading: L.questions + ' ' + sp.questions[0].no + '–' + sp.questions[sp.questions.length-1].no, note: sp.marks + ' ' + L.marks, questions: rows }
+    : { number: sp.id, label: L.section, title: '', note: sp.marks + ' ' + L.marks + ' — ' + rule + extra, questions: rows };
+  var head = (sp.id === '-') ? L.questions : (L.section + ' ' + sp.id);
+  return { sec: sec, key: head + '\n' + ans.join('\n'), warn: warn };
+}
+
+/* ---------- Kichwa na maelekezo (yanatokana na rubric ya PDF, si ubunifu) ---------- */
+function buildHeader(tpl, paper, grade, lang, subjectLabel){
+  var L = LBL[lang], ids = paper.sections.filter(function(s){ return s.id !== '-'; }).map(function(s){ return s.id; });
+  var lines = [ subjectLabel.toUpperCase(), gradeLabel(grade, lang) + '     ' + L.time + ': ' + timeText(paper.durationMinutes, lang).toUpperCase() + '     ' + L.total + ': ' + paper.totalMarks ];
+  var ins = [];
+  if(lang === 'sw'){
+    if(ids.length) ins.push('Karatasi hii ina sehemu ' + ids.join(', ') + ' zenye jumla ya maswali ' + paper.questionsTotal + '.');
+    paper.sections.forEach(function(s){
+      if(s.id === '-') return;
+      ins.push('Sehemu ' + s.id + ': ' + (s.answerRule === 'all' ? 'jibu maswali yote' : 'jibu maswali ' + num(s.choose,'sw') + ' (' + s.choose + ') tu' + (s.compulsoryQuestions ? ', swali la kwanza ni la lazima' : '')) + ' (alama ' + s.marks + ').');
+    });
+    if(!ids.length) ins.push('Jibu maswali yote.');
+  } else {
+    if(ids.length) ins.push('This paper consists of sections ' + ids.join(', ') + ' with a total of ' + paper.questionsTotal + ' questions.');
+    paper.sections.forEach(function(s){
+      if(s.id === '-') return;
+      ins.push('Section ' + s.id + ': ' + (s.answerRule === 'all' ? 'answer all questions' : 'answer ' + num(s.choose,'en') + ' (' + s.choose + ') question' + (s.choose>1?'s':'') + (s.compulsoryQuestions ? '; the first question is compulsory' : '')) + ' (' + s.marks + ' marks).');
+    });
+    if(!ids.length) ins.push('Answer all questions. Each question carries ' + paper.sections[0].questions[0].marks + ' marks.');
+  }
+  var notes = (tpl.rubric.notesFromPdf || []).join(' ');
+  if(/mathematical tables/i.test(notes)) ins.push(lang==='sw' ? 'Majedwali ya hisabati na kikokotoo kisichopangika vinaruhusiwa.' : 'Mathematical tables and non-programmable calculators may be used.');
+  else if(/calculator/i.test(notes)) ins.push(lang==='sw' ? 'Kikokotoo kisichopangika kinaruhusiwa.' : 'Non-programmable calculators may be used.');
+  return { lines: lines, instructions: ins, assessorTable: false };
+}
+
+/* ---------- Kujenga mtihani mzima ---------- */
+var RES = null;   /* sehemu zilizokamilika: zikikatika katikati, kubonyeza tena kunaendelea pale ulipoishia */
+async function buildExam(tpl, grade, subject, topics, progress, key){
+  var paper = theoryPaper(tpl); if(!paper) throw new Error('Template haina theory paper');
+  var lang = tpl.language === 'sw' ? 'sw' : 'en';
+  var sl = (typeof secSubj === 'function') ? secSubj(subject) : subject;
+  var subjectLabel = lang === 'sw' ? subject : (sl && sl !== subject ? sl : tpl.subjectName);
+  if(lang === 'en' && /^Hisabati$/i.test(subject)) subjectLabel = 'Mathematics';
+  var plan = planTopics(tpl, topics);
+  if(!RES || RES.key !== key) RES = { key: key, done: [], seen: [], warns: [] };
+  var ctx = { lang: lang, topics: topics, plan: planText(plan), gradeLabel: gradeLabel(grade, lang === 'sw' ? 'sw' : 'en'), seen: RES.seen };
+  var i, sp;
+  for(i = RES.done.length; i < paper.sections.length; i++){
+    sp = paper.sections[i];
+    if(progress) progress(sp.id === '-' ? '' : sp.id, i, paper.sections.length);
+    if(i > RES.done.length || i > 0) await sleep(2500);   /* nafasi kidogo kati ya maombi */
+    var r = await genSection(tpl, paper, sp, ctx, progress);
+    RES.done.push(r); if(r.warn) RES.warns.push(r.warn);
+  }
+  var warns = RES.warns.slice();
+  var others = tpl.rubric.papers.filter(function(p){ return p.kind !== 'theory'; });
+  if(others.length) warns.push('Note: the format also has ' + others.map(function(p){ return p.id + ' ' + p.name; }).join(', ') + ' — only the theory paper is generated here.');
+  var exam = {
+    header: buildHeader(tpl, paper, grade, lang, subjectLabel),
+    examTitle: subjectLabel.toUpperCase() + ' — ' + gradeLabel(grade, lang),
+    sections: RES.done.map(function(x){ return x.sec; }),
+    answerKey: RES.done.map(function(x){ return x.key; }).join('\n\n')
+  };
+  RES = null;
+  return { exam: exam, warning: warns.join(' ') };
+}
+
+/* ---------- Kitufe cha Tengeneza Mtihani (wrapper) ---------- */
+async function runTemplate(tpl, grade, subject){
+  var topics = ($('mt_topics').value || '').trim();
+  var school = mtNormSchool(($('mt_school') || {}).value);
+  var version = (($('mt_version') || {}).value) || '';
+  var btn = $('mt_btn'), output = $('mt_output'), copyBtn = $('mt_copyBtn'), printBtn = $('mt_printBtn'), docxBtn = $('mt_docxBtn'), bankBtn = $('mt_bankBtn');
+  if(!topics){ output.innerHTML = '<div class="error-box">Tafadhali jaza mada zilizofundishwa.</div>'; return; }
+  var label = btn.textContent, restore = null;
+  btn.disabled = true; btn.textContent = 'Inatengeneza...';
+  [copyBtn, printBtn, docxBtn, bankBtn].forEach(function(b){ if(b) b.classList.add('hidden'); });
+  output.innerHTML = '<div class="loading"><span id="sx_prog">' + en('Inatengeneza mtihani', 'Generating the exam') + '</span><br><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>';
+  var lastP = '';
+  function progress(id, i, n, msg){ var el = $('sx_prog'); if(!el) return; if(msg){ el.textContent = msg; return; } lastP = en('Inatengeneza sehemu ', 'Generating section ') + (id || (i+1)) + ' (' + (i+1) + '/' + n + ')…'; el.textContent = lastP; }
+  try{
+    mtWarning = '';
+    try{ localStorage.setItem('mt_school', school); }catch(e){}
+    if(school || version) restore = mtSeedRandom(school, version, grade, subject);
+    window.MT_VARIANT_NOTE = mtBuildVariantNote(school, version, grade, subject);
+    window.MT_AI_USED = false;
+    var r = await buildExam(tpl, grade, subject, topics, progress, [tpl.id, grade, subject, topics, school, version].join('|'));
+    examData = r.exam; mtWarning = r.warning || '';
+    mtApplySchoolHeader(examData, school, version);
+    if(window.MT_AI_USED) mtRecentSave(grade, subject, examData);
+    $('mt_headLabel').textContent = examData.examTitle || subject;
+    renderExamEditor(); mtShowWarning();
+    [copyBtn, printBtn, docxBtn].forEach(function(b){ if(b) b.classList.remove('hidden'); });
+    try{ examMeta = { darasa: grade, somo: subject, mada: topics }; if(bankBtn) bankBtn.classList.remove('hidden'); }catch(e){}
+  }catch(err){
+    output.innerHTML = '<div class="error-box">Samahani, imeshindikana kutengeneza mtihani (' + String((err && err.message) || '').replace(/</g,'&lt;') + '). Jaribu tena.' + (RES && RES.done.length ? '<br>' + en('Sehemu zilizokamilika zimehifadhiwa — bonyeza "Tengeneza Mtihani" tena kuendelea.', 'Completed sections are kept — press "Generate" again to continue.') : '') + '</div>';
+  }finally{
+    if(restore) restore();
+    window.MT_VARIANT_NOTE = ''; window.MT_AI_USED = false;
+    btn.disabled = false; btn.textContent = label;
+  }
+}
+
+window.generateMitihani = async function(){
+  var g = $('mt_grade'), s = $('mt_subject');
+  var tpl = (g && s) ? templateFor(g.value, s.value) : null;
+  if(!tpl) return prev.apply(this, arguments);
+  return runTemplate(tpl, g.value, s.value);
+};
+
+/* ---------- Ujumbe mdogo chini ya kitufe: format inayotumika ---------- */
+var lastNote = null;
+function noteText(){
+  if(!isSecondary()) return '';
+  var g = $('mt_grade'), s = $('mt_subject'); if(!g || !s) return '';
+  var tpl = templateFor(g.value, s.value);
+  if(!tpl) return en('Hakuna format ya NECTA kwa Kidato/somo hili kwenye faili za chanzo — jenereta ya kawaida inatumika.', 'No NECTA format for this form/subject in the source files — the standard generator is used.');
+  var tos = tpl.status.tableOfSpecifications;
+  return en('Format ya NECTA inayotumika: ', 'NECTA format in use: ') + D.levelLabels[String(tpl.level).toLowerCase()] + ' — ' + tpl.subjectCode + ' ' + tpl.subjectName +
+    (tos === 'verified-from-pdf' ? '' : en(' (ToS imepangwa kwa idadi — haijathibitishwa kikamilifu)', ' (ToS aligned by count — not fully verified)'));
+}
+function updateNote(){
+  try{
+    var btn = $('mt_btn'); if(!btn) return;
+    var el = $('sec_tpl_note');
+    if(!el){ el = document.createElement('div'); el.id = 'sec_tpl_note'; el.style.cssText = 'font-size:12px;margin-top:8px;opacity:.85;line-height:1.4;'; btn.parentNode.insertBefore(el, btn.nextSibling); }
+    var t = noteText(); if(t === lastNote) return; lastNote = t; el.textContent = t; el.style.display = t ? '' : 'none';
+  }catch(e){}
+}
+function boot(){
+  updateNote();
+  ['mt_grade','mt_subject'].forEach(function(id){ var el = $(id); if(el) el.addEventListener('change', function(){ setTimeout(updateNote, 30); }); });
+  setInterval(function(){ try{ if(currentView === 'mitihani') updateNote(); }catch(e){} }, 1000);
+}
+if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+
+window.SecExam = { version:2, _setWaits:function(a){ WAITS = a; }, templateFor:templateFor, planTopics:planTopics, templates:D.templates };
+})();
