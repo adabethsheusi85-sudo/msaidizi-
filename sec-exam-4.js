@@ -28,7 +28,7 @@ if(window.__secExamLoaded) return; window.__secExamLoaded = true;
 var D = window.SEC_EXAM_TEMPLATES;
 if(!D || !D.templates){ try{ console.warn('sec-exam: sec-exam-data-2.js haijapakia — generateMitihani ya awali inatumika.'); }catch(e){} return; }
 /* ---- Vigezo vya mistari ya mwanafunzi (badilisha hapa tu) ---- */
-var LINE_DOTS = 80;                                              /* urefu wa mstari wa nukta */
+var LINE_DOTS = 140;                                              /* urefu wa mstari wa nukta */
 var ESSAY_LINES = { 'Kidato 1':60, 'Kidato 2':60, 'Kidato 4':120, 'default':60 };   /* mistari kwa essay ya Section C */
 var MATH_LINES_PER_MARK = 2;                                     /* sehemu ya kazi ya Hisabati: mistari kwa kila alama ya swali */
 var ESSAY_TYPES = ['essay','essay-or-structured','structured-essay','essay-structured-composition'];
