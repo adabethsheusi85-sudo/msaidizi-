@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="sw"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Admin — Mawakala</title>
+<style>
+:root{--board:#1F3B32;--dark:#15291F;--chalk:#F4EFE1;--paper:#FBF7EC;--ink:#1d2a24;--gold:#C9A24A;--red:#b3261e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--chalk);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+header{background:var(--dark);color:var(--chalk);padding:20px 16px}
+header div,main{max-width:760px;margin:0 auto}
+h1{margin:0;font:700 22px/1.2 Georgia,serif}main{padding:16px}
+.card{background:var(--paper);border:1px solid #d9d1b8;border-radius:8px;padding:14px;margin-bottom:12px}
+.card b{font-size:17px}.mut{color:#555;font-size:14px}
+input,select{width:100%;padding:11px;border:1px solid #b9b095;border-radius:6px;font:inherit;background:#fff;margin-top:8px}
+button{padding:10px 14px;border:0;border-radius:6px;background:var(--board);color:var(--chalk);font:600 15px system-ui;cursor:pointer;margin:10px 8px 0 0}
+button.r{background:var(--red)}button.g{background:#fff;color:var(--board);border:1px solid var(--board)}button:disabled{opacity:.6}
+input:focus,select:focus,button:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
+.st{display:inline-block;padding:2px 8px;border-radius:10px;background:#e6dfc8;font-size:13px;font-weight:600}
+.msg{min-height:22px;margin:8px 0;font-size:14px}.err{color:var(--red)}.ok{color:var(--board)}
+</style></head><body>
+<header><div><h1>Mawakala — Admin</h1></div></header>
+<main id="app"><div class="card">Inapakia...</div></main>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
+<script>
+var WORKER='https://msaidizi-seva.adabethsheusi85.workers.dev';
+firebase.initializeApp({apiKey:"AIzaSyC0oYpwYe7nhz_nQDFtjn3vVt0WvrpZ5f4",authDomain:"msaidizi-wa-mwalimu.firebaseapp.com",projectId:"msaidizi-wa-mwalimu",appId:"1:458620640309:web:60b4f963db656905ef657c"});
+var auth=firebase.auth(),db=firebase.firestore(),$=function(i){return document.getElementById(i)},rows=[],me=null;
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function say(t,c){var m=$('msg');if(m){m.className='msg '+(c||'');m.textContent=t||''}}
+var ST={PENDING:'Inasubiri',APPROVED:'Ameidhinishwa',REJECTED:'Amekataliwa',SUSPENDED:'Amesimamishwa'};
+var NET={mpesa:'M-Pesa',tigopesa:'Tigo Pesa',airtelmoney:'Airtel Money'};
+
+function loginView(){
+  $('app').innerHTML='<div class="card"><b>Ingia kama Admin</b><input id="em" type="email" placeholder="Barua pepe" autocomplete="email"><input id="pw" type="password" placeholder="Nenosiri" autocomplete="current-password"><button id="go">Ingia</button><div id="msg" class="msg"></div></div>';
+  $('go').onclick=function(){var e=$('em').value.trim(),p=$('pw').value;if(!e||!p){say('Jaza barua pepe na nenosiri.','err');return}
+    $('go').disabled=true;say('Tafadhali subiri...');
+    auth.signInWithEmailAndPassword(e,p).catch(function(){say('Barua pepe au nenosiri si sahihi.','err');$('go').disabled=false})};
+}
+function load(){
+  $('app').innerHTML='<div class="card">Inapakia...</div>';
+  db.collection('agents').orderBy('appliedAt','desc').limit(300).get().then(function(q){
+    rows=[];q.forEach(function(d){var x=d.data();x._id=d.id;rows.push(x)});draw();
+  }).catch(function(e){$('app').innerHTML='<div class="card"><p class="err">'+(e&&e.code==='permission-denied'?'Huna ruhusa ya Admin.':'Imeshindwa kupakia.')+'</p><button class="g" id="lo">Toka</button></div>';$('lo').onclick=function(){auth.signOut()}});
+}
+function draw(){
+  var f=$('flt')?$('flt').value:'PENDING',q=($('srch')?$('srch').value:'').toLowerCase(),h='';
+  var list=rows.filter(function(a){return(f==='ALL'||a.status===f)&&(!q||(a.fullName+' '+a.phone+' '+a.agentId+' '+a.school+' '+a.email).toLowerCase().indexOf(q)>-1)});
+  list.forEach(function(a){
+    var d=a.appliedAt&&a.appliedAt.toDate?a.appliedAt.toDate().toLocaleDateString('en-GB'):'';
+    var btn=a.status==='PENDING'?'<button data-a="approve" data-u="'+a._id+'">Idhinisha</button><button class="r" data-a="reject" data-u="'+a._id+'">Kataa</button>'
+      :a.status==='APPROVED'?'<button class="r" data-a="suspend" data-u="'+a._id+'">Simamisha</button>'
+      :a.status==='SUSPENDED'?'<button data-a="approve" data-u="'+a._id+'">Rudisha</button>':'';
+    h+='<div class="card"><b>'+esc(a.fullName)+'</b> <span class="st">'+(ST[a.status]||a.status)+'</span>'+(a.agentId?' <span class="mut">'+esc(a.agentId)+' · '+esc(a.code)+'</span>':'')
+      +'<div class="mut">'+esc(a.phone)+' · '+esc(a.email)+'<br>'+esc(a.school)+', '+esc(a.district)+', '+esc(a.region)+'<br>Malipo: '+esc(NET[a.payNetwork]||a.payNetwork)+' '+esc(a.payNumber)+' · Aliomba: '+d+'</div>'+btn+'</div>';
+  });
+  $('app').innerHTML='<select id="flt"><option value="PENDING">Zinazosubiri</option><option value="APPROVED">Walioidhinishwa</option><option value="SUSPENDED">Waliosimamishwa</option><option value="REJECTED">Waliokataliwa</option><option value="ALL">Wote</option></select><input id="srch" placeholder="Tafuta jina, simu, shule au Agent ID"><div id="msg" class="msg"></div>'+(h||'<div class="card mut">Hakuna wakala katika kundi hili.</div>')+'<button class="g" id="lo">Toka</button>';
+  $('flt').value=f;$('srch').value=q;$('flt').onchange=draw;$('srch').oninput=draw;$('lo').onclick=function(){auth.signOut()};
+  Array.prototype.forEach.call(document.querySelectorAll('button[data-a]'),function(b){b.onclick=function(){act(b.dataset.u,b.dataset.a,b)}});
+}
+function act(uid,a,btn){
+  var L={approve:'kuidhinisha / kurudisha',reject:'kukataa',suspend:'kusimamisha'}[a];
+  if(!confirm('Una uhakika unataka '+L+' wakala huyu?'))return;
+  Array.prototype.forEach.call(document.querySelectorAll('button'),function(b){b.disabled=true});say('Inatekeleza...');
+  me.getIdToken().then(function(t){return fetch(WORKER+'/agent-admin/decide',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify({uid:uid,action:a})})})
+  .then(function(r){return r.json().then(function(j){return{ok:r.ok,j:j}})})
+  .then(function(x){if(x.ok)return load();draw();say((x.j.error&&x.j.error.message)||'Imeshindwa.','err')})
+  .catch(function(){draw();say('Imeshindwa kuunganisha.','err')});
+}
+auth.onAuthStateChanged(function(u){me=u;u?load():loginView()});
+</script></body></html>
