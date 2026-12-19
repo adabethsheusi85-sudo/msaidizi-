@@ -1,4 +1,5 @@
 
+
 <!DOCTYPE html>
 <html lang="sw" translate="no">
 <head>
@@ -8274,7 +8275,8 @@ Object.assign(MTAALA_TIE["Kidato 3"], {"History":{"w":3,"s":"Kidato III (Muhtasa
   function el(tag, cls, text){ const e=document.createElement(tag); if(cls) e.className=cls; if(text!==undefined) e.textContent=text; return e; }
   function lookup(grade, subject){
     const g = MTAALA_TIE[grade]; if(!g) return null;
-    return g[APP2TIE[subject] || subject] || null;
+    const key = APP2TIE[subject] || subject, r = g[key] || null;
+    return (window.MsEM && r) ? MsEM.tieRec(grade, subject, key, r) : r;   // English Medium: nakala iliyotafsiriwa; vinginevyo rec ya asili
   }
 
   function render(t){
@@ -8372,6 +8374,7 @@ Object.assign(MTAALA_TIE["Kidato 3"], {"History":{"w":3,"s":"Kidato III (Muhtasa
         s.addEventListener('change', rerender);
         new MutationObserver(rerender).observe(s,{childList:true});
       });
+      document.addEventListener('change', function(e){ const id = e.target && e.target.id; if(id && id.indexOf('em_sel_') === 0) rerender(); });   // lugha ikibadilishwa (English/Kiswahili Medium)
       render(t);
     });
   }
@@ -13857,7 +13860,7 @@ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded'
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
 </script>
-<script src="nukuu-9-3.js"></script>
+<script src="nukuu-9-4.js"></script>
 <script src="english-medium-data-1.js"></script>
 <script src="english-medium-1.js"></script>
 <script src="english-medium-exam-1.js"></script>
@@ -13883,4 +13886,3 @@ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded'
 </script>
 </body>
 </html>
-
