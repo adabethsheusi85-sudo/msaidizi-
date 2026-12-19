@@ -13862,6 +13862,25 @@ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded'
 <script src="english-medium-1.js"></script>
 <script src="english-medium-exam-1.js"></script>
 <script src="english-medium-ui-1.js"></script>
+<script id="mawakalaLinks">
+/* MAWAKALA: viungo viwili tu (Wakala = kila mtumiaji; Mawakala = Admin pekee). Haigusi moduli nyingine. */
+(function(){
+  function $(i){return document.getElementById(i)}
+  function mk(id,txt,bg,url){var b=document.createElement('button');b.type='button';b.id=id;b.textContent=txt;b.style.background=bg;b.style.display='none';b.onclick=function(){window.open(url,'_blank')};return b}
+  function sync(){
+    try{
+      var bar=$('fbBar'),adm=$('msAdmBtn'),out=$('fbOut');if(!bar||!adm||!out)return;
+      var w=$('mwWakalaBtn'),a=$('mwAdminBtn');
+      if(!w){w=mk('mwWakalaBtn','Wakala','#8a5a2b','wakala.html');bar.insertBefore(w,out)}
+      if(!a){a=mk('mwAdminBtn','Mawakala','#6a4a9c','wakala-admin.html');bar.insertBefore(a,adm.nextSibling)}
+      var barOn=bar.getClientRects().length>0,admOn=getComputedStyle(adm).display!=='none';
+      w.style.display=barOn?'inline-block':'none';
+      a.style.display=admOn?'inline-block':'none';
+    }catch(e){}
+  }
+  setTimeout(sync,800);setInterval(sync,2500);
+})();
+</script>
 </body>
 </html>
 
