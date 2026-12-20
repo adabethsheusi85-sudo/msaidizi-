@@ -13902,6 +13902,26 @@ var n=0,iv=setInterval(function(){
   setTimeout(sync,800);setInterval(sync,2500);
 })();
 </script>
+<script id="diagBadge">
+/* DIAGNOSTIC YA MUDA: inaonyesha faili gani zimepakia. Ukimaliza, futa script hii (id="diagBadge") yote. */
+(function(){try{
+var F=['sec-exam-data-2.js','sec-exam-7.js','nukuu-9-6.js','english-medium-data-1.js','english-medium-1.js','english-medium-exam-1.js','english-medium-ui-1.js'];
+var d=document.createElement('div');
+d.style.cssText='position:fixed;left:6px;bottom:6px;z-index:2147483647;background:#fff;color:#000;border:2px solid #c00;border-radius:8px;padding:8px 10px;font:12px/1.5 monospace;max-width:92vw;white-space:pre-wrap';
+d.textContent='Inakagua...';document.body.appendChild(d);
+d.onclick=function(){d.remove()};
+setTimeout(function(){
+ var t='DIAGNOSTIC (gusa kuifunga)\nUkurasa: '+location.pathname.split('/').pop()+'\n';
+ t+='sec-exam: '+(window.__secExamLoaded?'IMEPAKIA':'HAIJAPAKIA')+'\n';
+ t+='nukuu: '+(window.__nukuuLoaded?'IMEPAKIA':'HAIJAPAKIA')+'\n';
+ t+='English Medium (MsEM): '+(window.MsEM?'IMEPAKIA':'HAIJAPAKIA')+'\n';
+ d.textContent=t+'Faili kwenye seva:\n';
+ F.forEach(function(f){
+  fetch(f,{cache:'no-store'}).then(function(r){d.textContent+=f+' -> '+r.status+'\n'}).catch(function(){d.textContent+=f+' -> HITILAFU\n'});
+ });
+},2500);
+}catch(e){}})();
+</script>
 </body>
 </html>
 
