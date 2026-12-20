@@ -1,5 +1,4 @@
 
-
 <!DOCTYPE html>
 <html lang="sw" translate="no">
 <head>
@@ -13865,6 +13864,23 @@ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded'
 <script src="english-medium-1.js"></script>
 <script src="english-medium-exam-1.js"></script>
 <script src="english-medium-ui-1.js"></script>
+<script id="refCapture">
+/* MAWAKALA: huhifadhi ?ref=CODE kutoka kiungo cha wakala, kisha (mwalimu akiwa ameingia) huitumia kwenye seva kumhusisha na wakala. Haigusi moduli nyingine; makosa yote yanamezwa. */
+(function(){try{
+var KEY='mw_ref',q=new URLSearchParams(location.search).get('ref');
+if(q){var c0=String(q).toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,12);if(c0.length>=4)localStorage.setItem(KEY,c0)}
+function claim(u){try{
+  var c=localStorage.getItem(KEY);if(!c||!u||typeof PH_PROXY_URL==='undefined')return;
+  u.getIdToken().then(function(t){return fetch(PH_PROXY_URL+'/agent/claim',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify({code:c})})})
+  .then(function(r){if(r.ok||r.status===400||r.status===404||r.status===409)localStorage.removeItem(KEY)})
+  .catch(function(){});
+}catch(e){}}
+var n=0,iv=setInterval(function(){
+  try{if(typeof firebase!=='undefined'&&firebase.apps&&firebase.apps.length){clearInterval(iv);firebase.auth().onAuthStateChanged(claim);return}}catch(e){}
+  if(++n>40)clearInterval(iv);
+},500);
+}catch(e){}})();
+</script>
 <script id="mawakalaLinks">
 /* MAWAKALA: viungo viwili tu (Wakala = kila mtumiaji; Mawakala = Admin pekee). Haigusi moduli nyingine. */
 (function(){
@@ -13886,3 +13902,4 @@ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded'
 </script>
 </body>
 </html>
+
