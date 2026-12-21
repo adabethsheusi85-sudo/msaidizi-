@@ -94,7 +94,7 @@ function say2(t,c){var m=$('cpm');if(m){m.className='msg '+(c||'');m.textContent
 var ST={PENDING:'Inasubiri (siku 7)',READY:'Tayari kulipwa',PAID:'Imelipwa'};
 function loadSummary(u){
   var box=$('dash');if(!box)return;
-  u.getIdToken().then(function(t){return fetch(WORKER+'/agent/summary',{headers:{Authorization:'Bearer '+t}})})
+  u.getIdToken().then(function(t){return fetch(WORKER+'/agent/summary',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:'{}'})})
   .then(function(r){if(r.status===404||r.status===405)return{na:true};return r.json().then(function(j){return{ok:r.ok,j:j}})})
   .then(function(x){
     if(x.na){box.innerHTML='<p class="mut">Takwimu za kamisheni bado hazijawashwa kwenye seva. Zitaonekana hapa zikiwashwa.</p>';return}
@@ -137,3 +137,4 @@ function applyView(u,old){
 }
 auth.onAuthStateChanged(function(u){u?load(u):loginView()});
 </script></body></html>
+
