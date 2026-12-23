@@ -20,6 +20,9 @@ button:disabled{opacity:.6}
 .msg{min-height:22px;margin-top:10px;font-size:14px}.err{color:var(--red)}.ok{color:var(--board)}
 .id{font:700 26px Georgia,serif;letter-spacing:1px}
 small,.mut{color:#555}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.stat{background:#fff;border:1px solid #d9d1b8;border-radius:6px;padding:10px}.stat b{display:block;font:700 19px Georgia,serif}.stat span{font-size:13px;color:#555}
+.row2b{display:flex;gap:8px}.row2b button{margin-top:10px}.linkbox{word-break:break-all;background:#fff;border:1px solid #d9d1b8;border-radius:6px;padding:10px;font-size:14px;margin-top:10px}
+table.hist{width:100%;border-collapse:collapse;font-size:14px;margin-top:12px}table.hist th,table.hist td{padding:6px 4px;border-bottom:1px solid #e4dcc3;text-align:left}
 </style></head><body>
 <header><div><h1>Wakala wa Msaidizi wa Mwalimu</h1></div></header>
 <main id="app"><div class="card">Inapakia...</div></main>
@@ -52,19 +55,65 @@ function load(u){
   view('<div class="card">Inapakia...</div>');
   db.collection('agents').doc(u.uid).get().then(function(s){
     if(!s.exists||s.data().status==='REJECTED')return applyView(u,s.exists?s.data():null);
-    statusView(s.data());
+    statusView(s.data(),u);
   }).catch(function(){view('<div class="card"><p class="err">Imeshindwa kupakia. Angalia intaneti kisha fungua upya ukurasa.</p></div>')});
 }
 
 function out(){return '<button class="link" id="lo">Toka</button>'}
 function bindOut(){var b=$('lo');if(b)b.onclick=function(){auth.signOut()}}
 
-function statusView(a){
+function statusView(a,u){
   var h='';
   if(a.status==='PENDING')h='<h2>Ombi lako linakaguliwa</h2><p>Admin atakagua taarifa zako. Ukiidhinishwa, utapata Agent ID na code yako hapa. Fungua ukurasa huu tena baadaye.</p>';
   else if(a.status==='SUSPENDED')h='<h2>Uwakala wako umesimamishwa</h2><p>Wasiliana na msimamizi kwa maelezo.</p>';
-  else h='<h2>Umeidhinishwa kuwa wakala</h2><p class="mut">Agent ID</p><div class="id">'+esc(a.agentId)+'</div><p class="mut">Code ya wakala</p><div class="id">'+esc(a.code)+'</div><p><small>Kiungo cha kuwaalika walimu na dashboard ya kamisheni vitaongezwa hapa hatua inayofuata.</small></p>';
-  view('<div class="card">'+h+'</div>'+out());bindOut();
+  else h='<h2>Umeidhinishwa kuwa wakala</h2><p class="mut">Agent ID</p><div class="id">'+esc(a.agentId)+'</div><p class="mut">Code ya wakala</p><div class="id">'+esc(a.code)+'</div><p><small>Mwalimu anaweza pia kuandika code hii wakati wa kujisajili.</small></p>';
+  var extra='';
+  if(a.status!=='PENDING'&&a.status!=='SUSPENDED'&&a.code){
+    var lk=inviteLink(a.code);
+    extra='<div class="card"><h2>Kiungo chako cha kuwaalika</h2><p class="mut">Tuma kiungo hiki kwa walimu. Unapata kamisheni mwalimu anapolipia mara ya kwanza; kubonyeza kiungo peke yake hakuhesabiwi.</p><div class="linkbox" id="lk">'+esc(lk)+'</div><div class="row2b"><button id="cp">Nakili kiungo</button><button id="wa">Tuma WhatsApp</button></div><div id="cpm" class="msg"></div></div>'
+      +'<div class="card"><h2>Kamisheni zako</h2><div id="dash"><p class="mut">Inapakia...</p></div></div>';
+  }
+  view('<div class="card">'+h+'</div>'+extra+out());bindOut();
+  if(extra){bindInvite(a.code);loadSummary(u)}
+}
+
+function inviteLink(code){var l=new URL(APP_URL,location.href);l.hash='';l.search='';l.searchParams.set('ref',code);return l.href}
+function money(n){return 'TSh '+Number(n||0).toLocaleString('en-US')}
+function bindInvite(code){
+  var lk=inviteLink(code);
+  $('cp').onclick=function(){
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(lk).then(function(){say2('Kiungo kimenakiliwa ✔','ok')},function(){say2('Imeshindwa kunakili. Bonyeza na ushikilie kiungo ukinakili mwenyewe.','err')})}
+    else say2('Kivinjari hiki hakiruhusu kunakili. Nakili kiungo mwenyewe.','err');
+  };
+  $('wa').onclick=function(){
+    var t='Habari! Nakualika kutumia Msaidizi wa Mwalimu — app ya kuandaa Azimio la Kazi, Andalio la Somo, mitihani na zaidi kwa haraka. Jisajili hapa: '+lk;
+    window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank');
+  };
+}
+function say2(t,c){var m=$('cpm');if(m){m.className='msg '+(c||'');m.textContent=t||''}}
+var ST={PENDING:'Inasubiri (siku 7)',READY:'Tayari kulipwa',PAID:'Imelipwa'};
+function loadSummary(u){
+  var box=$('dash');if(!box)return;
+  u.getIdToken().then(function(t){return fetch(WORKER+'/agent/summary',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:'{}'})})
+  .then(function(r){if(r.status===404||r.status===405)return{na:true};return r.json().then(function(j){return{ok:r.ok,j:j}})})
+  .then(function(x){
+    if(x.na){box.innerHTML='<p class="mut">Takwimu za kamisheni bado hazijawashwa kwenye seva. Zitaonekana hapa zikiwashwa.</p>';return}
+    if(!x.ok){box.innerHTML='<p class="err">'+esc((x.j&&x.j.error&&x.j.error.message)||'Imeshindwa kupakia kamisheni.')+'</p>';return}
+    var j=x.j||{},m=j.summary||j,h=Array.isArray(j.history)?j.history:[];
+    var st=function(l,v){return '<div class="stat"><b>'+v+'</b><span>'+l+'</span></div>'};
+    var html='<div class="stats">'+st('Waliojisajili',Number(m.signedUp||0))+st('Waliolipia',Number(m.paidCount||0))
+      +st('Inasubiri',money(m.pendingAmount))+st('Tayari kulipwa',money(m.readyAmount))+st('Imelipwa',money(m.paidAmount))+'</div>';
+    if(h.length){
+      html+='<table class="hist"><tr><th>Tarehe</th><th>Kiasi</th><th>Hali</th></tr>';
+      h.slice(0,50).forEach(function(e){
+        var d='';try{d=new Date(e.date).toLocaleDateString('sw-TZ')}catch(_){}
+        html+='<tr><td>'+esc(d)+'</td><td>'+esc(money(e.amount))+'</td><td>'+esc(ST[e.status]||e.status||'')+'</td></tr>';
+      });
+      html+='</table>';
+    }else html+='<p class="mut">Bado hakuna kamisheni. Zitaonekana hapa mwalimu uliyemleta akilipia.</p>';
+    html+='<p><small>Kamisheni inashikiliwa siku 7 baada ya malipo ya mwalimu kuthibitishwa. Taarifa za walimu hazionyeshwi kwa faragha yao.</small></p>';
+    box.innerHTML=html;
+  }).catch(function(){box.innerHTML='<p class="err">Imeshindwa kuunganisha. Angalia intaneti kisha fungua upya ukurasa.</p>'});
 }
 
 function applyView(u,old){
@@ -88,3 +137,4 @@ function applyView(u,old){
 }
 auth.onAuthStateChanged(function(u){u?load(u):loginView()});
 </script></body></html>
+
