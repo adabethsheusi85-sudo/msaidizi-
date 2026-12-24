@@ -54,8 +54,8 @@ function draw(){
     h+='<div class="card"><b>'+esc(a.fullName)+'</b> <span class="st">'+(ST[a.status]||a.status)+'</span>'+(a.agentId?' <span class="mut">'+esc(a.agentId)+' · '+esc(a.code)+'</span>':'')
       +'<div class="mut">'+esc(a.phone)+' · '+esc(a.email)+'<br>'+esc(a.school)+', '+esc(a.district)+', '+esc(a.region)+'<br>Malipo: '+esc(NET[a.payNetwork]||a.payNetwork)+' '+esc(a.payNumber)+' · Aliomba: '+d+'</div>'+btn+'</div>';
   });
-  $('app').innerHTML='<select id="flt"><option value="PENDING">Zinazosubiri</option><option value="APPROVED">Walioidhinishwa</option><option value="SUSPENDED">Waliosimamishwa</option><option value="REJECTED">Waliokataliwa</option><option value="ALL">Wote</option></select><input id="srch" placeholder="Tafuta jina, simu, shule au Agent ID"><div id="msg" class="msg"></div>'+(h||'<div class="card mut">Hakuna wakala katika kundi hili.</div>')+'<button class="g" id="lo">Toka</button>';
-  $('flt').value=f;$('srch').value=q;$('flt').onchange=draw;$('srch').oninput=draw;$('lo').onclick=function(){auth.signOut()};
+  $('app').innerHTML='<button class="g" id="toComm" style="margin:0 0 8px">💰 Kamisheni na malipo</button><select id="flt"><option value="PENDING">Zinazosubiri</option><option value="APPROVED">Walioidhinishwa</option><option value="SUSPENDED">Waliosimamishwa</option><option value="REJECTED">Waliokataliwa</option><option value="ALL">Wote</option></select><input id="srch" placeholder="Tafuta jina, simu, shule au Agent ID"><div id="msg" class="msg"></div>'+(h||'<div class="card mut">Hakuna wakala katika kundi hili.</div>')+'<button class="g" id="lo">Toka</button>';
+  $('toComm').onclick=commView;$('flt').value=f;$('srch').value=q;$('flt').onchange=draw;$('srch').oninput=draw;$('lo').onclick=function(){auth.signOut()};
   Array.prototype.forEach.call(document.querySelectorAll('button[data-a]'),function(b){b.onclick=function(){act(b.dataset.u,b.dataset.a,b)}});
 }
 function act(uid,a,btn){
@@ -67,5 +67,44 @@ function act(uid,a,btn){
   .then(function(x){if(x.ok)return load();draw();say((x.j.error&&x.j.error.message)||'Imeshindwa.','err')})
   .catch(function(){draw();say('Imeshindwa kuunganisha.','err')});
 }
+function api(p,b){return me.getIdToken().then(function(t){return fetch(WORKER+p,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify(b||{})})}).then(function(r){return r.json().then(function(j){return{ok:r.ok,j:j}})})}
+function money(n){return 'TSh '+Number(n||0).toLocaleString('en-US')}
+function msgOf(x){return(x.j&&x.j.error&&x.j.error.message)||'Imeshindwa.'}
+function commView(){
+  $('app').innerHTML='<button class="g" id="bk" style="margin:0 0 8px">← Mawakala</button>'
+  +'<div class="card"><b>1. Kuhusisha mwalimu na wakala</b><div class="mut">Weka Account ID ya mwalimu na code ya wakala. Mwalimu mmoja anahusishwa na wakala mmoja tu.</div><input id="lt" placeholder="Account ID ya mwalimu"><input id="lc" placeholder="Code ya wakala (mf. ABC234)" autocapitalize="characters"><button id="lb">Unganisha</button></div>'
+  +'<div class="card"><b>2. Thibitisha malipo ya kwanza ya mwalimu</b><div class="mut">Baada ya kuthibitisha malipo ya mwalimu aliyehusishwa, weka Transaction ID ya malipo hayo. Kamisheni hupatikana mara moja tu kwa mwalimu, na hushikiliwa siku 7.</div><input id="ct" placeholder="Account ID ya mwalimu"><input id="cx" placeholder="Transaction ID" autocapitalize="characters"><button id="cb">Rekodi kamisheni</button></div>'
+  +'<div id="msg" class="msg"></div>'
+  +'<div class="card"><b>3. Wanaodai kamisheni</b><div id="due" class="mut">Inapakia...</div></div>';
+  $('bk').onclick=load;
+  $('lb').onclick=function(){var t=$('lt').value.trim(),c=$('lc').value.trim();if(!t||!c){say('Jaza Account ID na code.','err');return}
+    $('lb').disabled=true;say('Inaunganisha...');
+    api('/agent-admin/link',{teacherUid:t,code:c}).then(function(x){$('lb').disabled=false;if(x.ok){say('Imeunganishwa na wakala '+x.j.agentId+' ✔','ok');$('lt').value='';$('lc').value=''}else say(msgOf(x),'err')}).catch(function(){$('lb').disabled=false;say('Imeshindwa kuunganisha.','err')})};
+  $('cb').onclick=function(){var t=$('ct').value.trim(),x=$('cx').value.trim();if(!t||!x){say('Jaza Account ID na Transaction ID.','err');return}
+    if(!confirm('Rekodi kamisheni kwa malipo ya kwanza ya mwalimu huyu? Haiwezi kurudiwa.'))return;
+    $('cb').disabled=true;say('Inarekodi...');
+    api('/agent-admin/commission',{teacherUid:t,txId:x}).then(function(r){$('cb').disabled=false;if(r.ok){say('Kamisheni '+money(r.j.amount)+' imerekodiwa kwa '+r.j.agentId+' ✔ (inashikiliwa siku 7)','ok');$('ct').value='';$('cx').value='';loadDue()}else say(msgOf(r),'err')}).catch(function(){$('cb').disabled=false;say('Imeshindwa kuunganisha.','err')})};
+  loadDue();
+}
+function loadDue(){
+  api('/agent-admin/due',{}).then(function(x){
+    var box=$('due');if(!box)return;
+    if(!x.ok){box.innerHTML='<span class="err">'+esc(msgOf(x))+'</span>';return}
+    var it=x.j.items||[];
+    if(!it.length){box.textContent='Hakuna kamisheni zinazosubiri wala za kulipwa.';return}
+    box.innerHTML=it.map(function(g){return '<div class="card" style="margin:8px 0 0"><b>'+esc(g.fullName||g.agentId)+'</b> <span class="mut">'+esc(g.agentId)+'</span><div class="mut">Tayari kulipwa: '+money(g.readyAmount)+' ('+Number(g.readyCount||0)+') · Zinasubiri siku 7: '+money(g.pendingAmount)+'<br>Lipa kwa: '+esc(NET[g.payNetwork]||g.payNetwork||'')+' '+esc(g.payNumber||'')+'</div>'
+      +(g.readyAmount>0?'<button data-p="'+esc(g.agentUid)+'" data-n="'+esc(g.fullName||g.agentId)+'" data-m="'+Number(g.readyAmount)+'">Nimelipa '+money(g.readyAmount)+'</button>':'')+'</div>'}).join('');
+    Array.prototype.forEach.call(box.querySelectorAll('button[data-p]'),function(b){b.onclick=function(){
+      if(!confirm('Thibitisha umeshatuma '+money(b.dataset.m)+' kwa '+b.dataset.n+'? Hii inarekodi kamisheni kuwa zimelipwa.'))return;
+      Array.prototype.forEach.call(document.querySelectorAll('button'),function(z){z.disabled=true});say('Inarekodi malipo...');
+      api('/agent-admin/payout',{agentUid:b.dataset.p}).then(function(r){
+        if(r.ok)say('Imerekodiwa: '+money(r.j.total)+' ('+r.j.paid+')'+(r.j.remaining?' — bado zimebaki '+r.j.remaining+', bonyeza tena.':' ✔'),'ok');else say(msgOf(r),'err');
+        Array.prototype.forEach.call(document.querySelectorAll('button'),function(z){z.disabled=false});loadDue();
+      }).catch(function(){Array.prototype.forEach.call(document.querySelectorAll('button'),function(z){z.disabled=false});say('Imeshindwa kuunganisha.','err')});
+    }});
+  }).catch(function(){var box=$('due');if(box)box.innerHTML='<span class="err">Imeshindwa kuunganisha.</span>'});
+}
+
 auth.onAuthStateChanged(function(u){me=u;u?load():loginView()});
 </script></body></html>
+
