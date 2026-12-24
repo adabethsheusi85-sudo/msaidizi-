@@ -26,6 +26,57 @@
       'Never print the [class] labels in the exam.';
   }
 
+  /* Somo la pili kwenye Sehemu B (swali la 5 na 6), kipengele kimoja kimoja */
+  var PAIRS = {'Maarifa ya Jamii':'Stadi za Kazi', 'Jiografia na Mazingira':'Sanaa na Michezo'};
+  var SLOTS = ['5(i)','5(ii)','5(iii)','6(i)','6(ii)','6(iii)'], MAX = 5;
+  var picks = [], pairBox, pairRows, addBtn;   /* {slot, text} */
+  function partner(){
+    var m = String($('mt_grade').value).match(/^Darasa la ([567])$/);
+    return m ? PAIRS[$('mt_subject').value] || '' : '';
+  }
+  function topicsOf(subject){
+    var r = rec($('mt_grade').value, subject), out = [];
+    if(r) r.k.forEach(function(mk){ mk.m.forEach(function(mn){ mn.c.forEach(function(t){ out.push(t); }); }); });
+    return out;
+  }
+  function pairNote(main, other, rows){
+    return '\n\nSECOND SUBJECT: this is one paper combining "' + main + '" and "' + other + '" (show both in the SOMO header line). Sections B.5 and B.6 are questions 5 and 6. ' +
+      'ONLY these items come from "' + other + '", each on its given topic:\n' +
+      rows.map(function(r){ return '- question ' + r.slot + ': ' + r.text; }).join('\n') +
+      '\nExactly ' + rows.length + ' item(s) from "' + other + '" in the whole paper; every other item is "' + main + '". Keep the same sections, item count and marks, and match the marking key to this.';
+  }
+  function drawPicks(){
+    pairRows.textContent = '';
+    var topics = topicsOf(partner());
+    picks.forEach(function(p, i){
+      var row = el('div'); row.style.cssText = 'border:1px solid #ccc;border-radius:8px;padding:6px;margin:6px 0';
+      var slot = el('select');
+      SLOTS.forEach(function(x){
+        if(x === p.slot || !picks.some(function(q){ return q.slot === x; })) slot.appendChild(new Option('Kipengele ' + x, x));
+      });
+      slot.value = p.slot; slot.onchange = function(){ p.slot = slot.value; drawPicks(); };
+      var text = el('input'); text.type = 'text'; text.value = p.text; text.placeholder = 'Mada ya ' + partner();
+      text.oninput = function(){ p.text = text.value; };
+      row.appendChild(slot);
+      if(topics.length){
+        var choose = el('select'); choose.appendChild(new Option('— Chagua mada —', ''));
+        topics.forEach(function(t){ choose.appendChild(new Option(t, t)); });
+        choose.onchange = function(){ if(choose.value){ p.text = choose.value; text.value = choose.value; } };
+        row.appendChild(choose);
+      }
+      var del = el('button', '✕ Ondoa'); del.type = 'button';
+      del.onclick = function(){ picks.splice(i, 1); drawPicks(); };
+      row.appendChild(text); row.appendChild(del); pairRows.appendChild(row);
+    });
+    addBtn.disabled = picks.length >= MAX;
+    addBtn.textContent = '➕ Ongeza swali la ' + partner() + ' (' + picks.length + '/' + MAX + ')';
+  }
+  function resetPair(){
+    picks = [];
+    pairBox.style.display = partner() ? '' : 'none';
+    if(partner()) drawPicks();
+  }
+
   var box, chips, gradeSel, unitSel, list, input;
   function drawChips(){
     chips.textContent = '';
@@ -71,7 +122,7 @@
     Object.keys(typeof MTAALA_TIE === 'undefined' ? {} : MTAALA_TIE)
       .filter(function(g){ return g !== base && g.split(' ')[0] === prefix && /\d/.test(g); }).sort()
       .forEach(function(g){ gradeSel.appendChild(new Option(g, g)); });
-    drawUnits(); drawChips();
+    drawUnits(); drawChips(); resetPair();
   }
   function init(){
     var area = $('mt_topics'); if(!area) return;
@@ -85,6 +136,14 @@
     [gradeSel, unitSel, list, input, btn].forEach(function(e){ box.appendChild(e); });
     wrap.parentNode.insertBefore(box, wrap.nextSibling);
     wrap.parentNode.insertBefore(chips, box.nextSibling);
+    pairBox = el('div'); pairBox.className = 'field'; pairRows = el('div');
+    addBtn = el('button'); addBtn.type = 'button';
+    addBtn.onclick = function(){
+      var free = SLOTS.filter(function(x){ return !picks.some(function(q){ return q.slot === x; }); });
+      if(picks.length < MAX){ picks.push({slot:free[0], text:''}); drawPicks(); }
+    };
+    pairBox.appendChild(pairRows); pairBox.appendChild(addBtn);
+    wrap.parentNode.insertBefore(pairBox, chips.nextSibling);
     gradeSel.onchange = drawUnits; unitSel.onchange = drawList;
     ['mt_grade','mt_subject'].forEach(function(id){
       var s = $(id), later = function(){ setTimeout(reset, 0); };
@@ -95,10 +154,11 @@
 
     var prevGen = window.generateMitihani;
     window.generateMitihani = async function(){
-      if(!extras.length) return prevGen.apply(this, arguments);   /* darasa moja: kama zamani */
-      var base = $('mt_grade').value, original = area.value, prevAI = window.callClaude;
-      var wrapped = function(prompt, maxTokens, extra){ return prevAI.call(this, prompt + note(base), maxTokens, extra); };
-      area.value = compose(base, original, extras);
+      var other = partner(), rows = other ? picks.filter(function(p){ return p.text.trim(); }) : [];
+      if(!extras.length && !rows.length) return prevGen.apply(this, arguments);   /* kama zamani */
+      var base = $('mt_grade').value, main = $('mt_subject').value, original = area.value, prevAI = window.callClaude;
+      var wrapped = function(prompt, maxTokens, extra){ return prevAI.call(this, prompt + (extras.length ? note(base) : '') + (rows.length ? pairNote(main, other, rows) : ''), maxTokens, extra); };
+      if(extras.length && original.trim()) area.value = compose(base, original, extras);
       window.callClaude = wrapped;
       try{ return await prevGen.apply(this, arguments); }
       finally{ area.value = original; if(window.callClaude === wrapped) window.callClaude = prevAI; }
