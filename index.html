@@ -1,5 +1,4 @@
 
-
 <!DOCTYPE html>
 <html lang="sw" translate="no">
 <head>
@@ -1170,6 +1169,7 @@ body.msRO #view-azimio .az-cal-card,body.msRO #view-azimio .layout>.panel:first-
   <!-- ============ ZANA ZA KUCHORA (SVG, offline) — KIPENGELE KIPYA ============ -->
   <div id="view-michoro" class="hidden">
     <div class="mc-bar">
+      <div class="mc-row mc-quick"><button type="button" class="mc-t on" onclick="mkmFungua()">📚 Michoro ya Masomo</button></div>
       <div class="mc-row mc-quick mc-auto"><span class="mc-gl">✨ Auto</span>
         <textarea id="mc_autoTxt" rows="2" placeholder="Maelekezo ya mchoro, mf: Chora mraba wenye kila upande wa sentimita 5. / Chora duara lenye kipenyo cha sentimita 8. / Chora pembetatu yenye msingi sentimita 6 na kimo sentimita 4." style="flex:1;min-width:220px;font-size:13px;padding:6px 8px;border-radius:5px;border:1px solid var(--line,#bbb);font-family:inherit;resize:vertical"></textarea>
         <button id="mc_autoBtn" class="mc-t on" onclick="mcAuto()">✨ Chora Kiotomatiki</button>
@@ -13909,10 +13909,66 @@ var n=0,iv=setInterval(function(){
   }
   setTimeout(sync,800);setInterval(sync,2500);
 })();
-</script><div id="drawing-mpya"></div>
-<script src="drawing.js"></script>
-<script>
-  DrawingEngine.mount(document.getElementById('drawing-mpya'));
+</script>
+<script id="ms-maktaba-michoro">
+/* Maktaba ya michoro: inapakiwa mara ya kwanza tu kitufe kinapobonyezwa. */
+(function(){
+  function el(t,txt,css){ var e=document.createElement(t); if(txt) e.textContent=txt; if(css) e.style.cssText=css; return e; }
+  var BTN='margin:4px;padding:9px 12px;border:1px solid #555;border-radius:6px;background:#eee;color:#111;font-size:14px;cursor:pointer';
+  function weka(data,jina){
+    var bin=atob(data.split(',')[1]), u=new Uint8Array(bin.length);
+    for(var i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i);
+    window.mcImgFile({ target:{ files:[ new File([u], jina+'.png', {type:'image/png'}) ] } });
+  }
+  function dirisha(){
+    var L=window.MaktabaMichoro;
+    var nyuma=el('div','', 'position:fixed;inset:0;z-index:10000;background:#fff;color:#111;overflow:auto;padding:10px');
+    var funga=el('button','✖ Funga',BTN), q=el('input','', 'width:100%;box-sizing:border-box;padding:10px;font-size:16px;margin:6px 0;background:#fff;color:#111;border:1px solid #777');
+    var somo=el('select','', 'padding:8px;background:#fff;color:#111'), orodha=el('div'), eneo=el('div');
+    q.placeholder='Andika jina, mfano: moyo';
+    ['Masomo yote','Biolojia','Fizikia','Kemia','Jiografia'].forEach(function(n,i){ somo.add(new Option(n,i?n:'')); });
+    funga.onclick=function(){ nyuma.remove(); };
+    function ingiza(data,m){ nyuma.remove(); weka(data,m.jina); }
+    function fungua(m){
+      orodha.innerHTML=''; eneo.innerHTML='';
+      function mtupu(){
+        eneo.innerHTML='';
+        var img=el('img','', 'max-width:100%;display:block;margin:8px 0'); img.src=L.pata(m.id).src;
+        var w=el('button','✔ Weka kwenye ubao',BTN); w.onclick=function(){ ingiza(img.src,m); };
+        eneo.append(w,img);
+      }
+      function namba(){
+        eneo.innerHTML='';
+        var w=el('button','✔ Weka kwenye ubao',BTN), ndani=el('div');
+        w.onclick=function(){ var c=ndani.querySelector('canvas'); if(c) ingiza(c.toDataURL('image/png'),m); };
+        eneo.append(w,ndani); L.mtihani(m.id,ndani);
+      }
+      if(L.inaNamba(m.id)){
+        var a=el('button','Mchoro mtupu',BTN), b=el('button','Mtihani wenye namba',BTN);
+        a.onclick=mtupu; b.onclick=namba; orodha.append(a,b);
+      }
+      mtupu();
+    }
+    function tafuta(){
+      var t=q.value.trim().toLowerCase(); orodha.innerHTML=''; eneo.innerHTML='';
+      L.orodha(somo.value).filter(function(m){ return m.jina.toLowerCase().indexOf(t)>=0; }).forEach(function(m){
+        var b=el('button',m.jina,BTN); b.onclick=function(){ fungua(m); }; orodha.appendChild(b);
+      });
+    }
+    q.oninput=tafuta; somo.onchange=tafuta;
+    nyuma.append(funga,somo,q,orodha,eneo); document.body.appendChild(nyuma); tafuta();
+  }
+  var inapakia=false;
+  window.mkmFungua=function(){
+    if(window.MaktabaMichoro) return dirisha();
+    if(inapakia) return; inapakia=true;
+    var s=document.createElement('script'); s.src='maktaba-michoro.js';
+    s.onload=function(){ inapakia=false; dirisha(); };
+    s.onerror=function(){ inapakia=false; s.remove(); alert('Maktaba haikupatikana. Hakikisha maktaba-michoro.js imepakiwa pamoja na index, kisha jaribu tena.'); };
+    document.body.appendChild(s);
+  };
+})();
 </script>
 </body>
 </html>
+
