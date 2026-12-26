@@ -10158,6 +10158,8 @@ window.mhHtml = ()=>{ if(!MH.cur) return; dl(standalone(MH.cur, confirm('Jumuish
 window.mhJson = ()=>{ if(!MH.cur) return; dl(examJson(MH.cur), curName('json'), 'application/json'); };
 window.mhExportAll = exportAll; window.mhImport = importFile;
 window.__mh = { dbAll, dbGet, dbPut, buildRecord, standalone, svgFrom, clean, saveWholeExam, loadExam, deleteExam, openExam, hash, bodyHtml, model, IMG, mcLoad };
+/* kiungo cha Smart Drawing Studio */
+window.mcKiungo={get MC(){return MC},get T_OK(){return T_OK},get bbox(){return bbox},set bbox(v){bbox=v},get elSvg(){return elSvg},set elSvg(v){elSvg=v},get colOk(){return colOk},get handles(){return handles},set handles(v){handles=v},get setHandle(){return setHandle},set setHandle(v){setHandle=v},get clean(){return clean},set clean(v){clean=v},get cur(){return cur},get hint(){return hint},set hint(v){hint=v},get push(){return push},set push(v){push=v},get render(){return render},set render(v){render=v},get $(){return $},get uid(){return uid},set uid(v){uid=v},get commit(){return commit},set commit(v){commit=v},get syncUI(){return syncUI},set syncUI(v){syncUI=v},get setTool(){return setTool},set setTool(v){setTool=v},get mv(){return mv},set mv(v){mv=v},get onDown(){return onDown},set onDown(v){onDown=v},get onMove(){return onMove},set onMove(v){onMove=v},get pointer(){return pointer},set pointer(v){pointer=v}};
 })();
 
 </script>
@@ -13969,6 +13971,7 @@ var n=0,iv=setInterval(function(){
   };
 })();
 </script>
+<script src="studio.js"></script>
 </body>
 </html>
 
