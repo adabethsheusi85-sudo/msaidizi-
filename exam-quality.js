@@ -1,11 +1,19 @@
-/* exam-quality.js — Toleo 2: ukaguzi + historia ya maswali + kutunga upya mara moja ukikataliwa. */
+/* exam-quality.js — Toleo 3 (mahali pa kasoro; machaguo ya "A:" hayahesabiwi): ukaguzi + historia ya maswali + kutunga upya mara moja ukikataliwa. */
 (function(){
 'use strict';
 if (window.__examQuality) return; window.__examQuality = true;
 
 var clean = function(t){ return String(t||'').split('\n').filter(function(l){ return !/\.{8,}/.test(l); }).join('\n'); };
 var words = function(t){ return String(t).toLowerCase().replace(/\(\s*\d+\s*(alama|marks?)\s*\)/g,' ').replace(/[^a-z0-9\u00c0-\u024f]+/g,' ').trim().split(' ').filter(Boolean); };
-var stem = function(t){ return clean(t).split(/\n?\s*\bA[.)]\s/)[0]; };
+var stem = function(t){ return clean(t).split(/\n?\s*\bA[.)]\s|\n\s*A\s*:\s/)[0]; };
+/* Mahali pa swali: "Sehemu A, swali la 1(ii)" */
+function place(sec, si, q, qi){
+  var n = String(sec.number || sec.title || (si+1)), m = /^([A-Z])\.(\d+)$/.exec(n);
+  var h = /(?:^|—\s*)(\d+)\.\s/.exec(String(sec.heading || ''));
+  var base = m ? 'Sehemu ' + m[1] + ', swali la ' + m[2] : 'Sehemu ' + n + (h ? ', swali la ' + h[1] : '');
+  return base + (q.roman ? '(' + q.roman + ')' : ', kipengele na. ' + (qi+1));
+}
+var spot = {};   /* sentensi ya swali -> mahali lilipo */
 var nums = function(w){ return w.filter(function(x){ return /\d/.test(x); }).sort().join(','); };
 function similar(a, b){
   var A = new Set(a), B = new Set(b), n = 0; A.forEach(function(x){ if (B.has(x)) n++; });
@@ -18,13 +26,13 @@ function check(exam){
     var name = sec.number || sec.title || sec.heading || (si+1), sum = 0;
     (sec.questions||[]).forEach(function(q, qi){
       var marks = parseFloat(q.marks) || 0; sum += marks;
-      var where = 'Sehemu ' + name + ', ' + (q.roman || ('na. ' + (qi+1)));
+      var where = place(sec, si, q, qi);
       if (!String(q.text||'').trim()) { out.push(where + ': swali ni tupu.'); return; }
       if (!marks) return;                      /* mstari wa maelekezo */
       var t = clean(q.text), w = words(stem(q.text)), full = words(t).join(' ');
-      var opts = t.match(/(^|\s)[A-E][.)]\s+[^\n]*?(?=\s+[A-E][.)]\s|\n|$)/g);
-      if (opts && /(^|\s)A[.)]\s/.test(t)) {
-        var vals = opts.map(function(o){ return words(o.replace(/^\s*[A-E][.)]/,'')).join(' '); });
+      var opts = t.match(/(^|\s)[A-E][.):]\s+[^\n]*?(?=\s+[A-E][.):]\s|\n|$)/g);
+      if (opts && /(^|\s)A[.):]\s/.test(t)) {
+        var vals = opts.map(function(o){ return words(o.replace(/^\s*[A-E][.):]/,'')).join(' '); });
         if (vals.length < 4) out.push(where + ': chaguo ni ' + vals.length + ' tu.');
         if (new Set(vals).size < vals.length) out.push(where + ': chaguo za majibu zinajirudia.');
       }
@@ -51,11 +59,11 @@ function check(exam){
 /* ---------- Historia: maswali ya mitihani iliyopita (kwenye simu/kompyuta hii) ---------- */
 function units(exam){
   var a = [];
-  (exam.sections||[]).forEach(function(sec){ (sec.questions||[]).forEach(function(q){
+  (exam.sections||[]).forEach(function(sec, si){ (sec.questions||[]).forEach(function(q, qi){
     if (!(parseFloat(q.marks) > 0)) return;
     stem(q.text).split('\n').forEach(function(l){
       l = l.replace(/^\s*\(?([ivx]+|[a-z]|\d+)[.)]\s*/i,'').trim();
-      if (words(l).length >= 4) a.push(l.slice(0,90));
+      if (words(l).length >= 4) { l = l.slice(0,90); a.push(l); spot[l] = place(sec, si, q, qi); }
     });
   }); });
   return a;
@@ -129,7 +137,7 @@ window.generateMitihani = async function(){
     var ok = typeof examData !== 'undefined' && examData && examData !== before && !box.querySelector('.error-box');
     if (!ok) return null;
     var rep = repeats(examData, hist), issues = check(examData);
-    rep.forEach(function(u){ issues.push('Limetoka kwenye mtihani uliopita: "' + u.slice(0,60) + '"'); });
+    rep.forEach(function(u){ issues.push(spot[u] + ': limetoka kwenye mtihani uliopita: "' + u.slice(0,60) + '"'); });
     var again = terms(examData).filter(function(t){ return old.indexOf(t) >= 0; });
     if (again.length >= 2) issues.push('Maneno yaliyotumika kwenye mtihani uliopita: ' + again.slice(0,8).join(', '));
     return { exam: examData, issues: issues, rep: rep, again: again, total: units(examData).length };
