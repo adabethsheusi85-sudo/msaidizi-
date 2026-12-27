@@ -70,7 +70,19 @@ function repeats(exam, hist){
     return h.some(function(p){ return nums(w) === nums(p) && similar(w,p) >= 0.75; });
   });
 }
-window.ExamQuality = { check: check, units: units, repeats: repeats };
+/* Maneno mafupi (kuoanisha, wingi n.k.): neno 1-3 */
+function terms(exam){
+  var a = [];
+  (exam.sections||[]).forEach(function(sec){ (sec.questions||[]).forEach(function(q){
+    if (!(parseFloat(q.marks) > 0)) return;
+    var t = stem(q.text).replace(/[._]{3,}|\[\s*\]|\(\s*\)/g,' ').trim();
+    var w = words(t);
+    if (w.length >= 1 && w.length <= 3 && !/\d/.test(t)) a.push(w.join(' '));
+  }); });
+  return a;
+}
+var CATS = ['places and buildings','tools and their uses','animals and their homes','containers','things in a classroom','means of transport','foods and drinks','sports and games','family relationships','collective nouns','opposites','weather and seasons','parts of the body','occupations'];
+window.ExamQuality = { check: check, units: units, repeats: repeats, terms: terms };
 
 /* ---------- Toleo jipya kila unapobonyeza, hata shule na toleo vikiwa vilevile ---------- */
 if (typeof window.mtSeedRandom === 'function') {
@@ -84,6 +96,8 @@ if (typeof window.callClaude === 'function') {
   window.callClaude = function(prompt, maxTokens, extra){
     if (active) {
       prompt += '\n\nTOLEO JIPYA NA. ' + active.id + '. Tunga maswali mapya: badilisha dhana ndogo, mifano na namna ya kuuliza. Kila swali lipime jambo tofauti.';
+      prompt = prompt.replace('(for example an occupation, or a word from the topics)', '(words from the topics; if the topics do not fix the words, use this category: ' + active.cat + ')');
+      if (active.words.length) prompt += '\nDo NOT use any of these words as a term or item (they were in earlier papers): ' + active.words.join(', ') + '.';
       if (active.avoid.length) prompt += '\nMARUFUKU kurudia au kugeuza maneno ya maswali haya:\n- ' + active.avoid.join('\n- ');
     }
     return ai.call(this, prompt, maxTokens, extra);
@@ -106,26 +120,31 @@ window.generateMitihani = async function(){
   var self = this, args = arguments, box = document.getElementById('mt_output');
   var val = function(id){ var e = document.getElementById(id); return e ? e.value : ''; };
   var key = hkey(val('mt_grade'), val('mt_subject')), hist = load(key);
+  var tkey = 'eq_terms|' + key, old = load(tkey), turn = (load('eq_turn')[0] || 0) + 1;
+  save('eq_turn', [turn]);
   async function run(avoid){
     var before = typeof examData !== 'undefined' ? examData : null;
-    active = { id: Date.now() % 100000, avoid: avoid };
+    active = { id: Date.now() % 100000, avoid: avoid, words: old.slice(0, 60), cat: CATS[turn % CATS.length] };
     try { await prev.apply(self, args); } finally { active = null; }
     var ok = typeof examData !== 'undefined' && examData && examData !== before && !box.querySelector('.error-box');
     if (!ok) return null;
     var rep = repeats(examData, hist), issues = check(examData);
     rep.forEach(function(u){ issues.push('Limetoka kwenye mtihani uliopita: "' + u.slice(0,60) + '"'); });
-    return { exam: examData, issues: issues, rep: rep, total: units(examData).length };
+    var again = terms(examData).filter(function(t){ return old.indexOf(t) >= 0; });
+    if (again.length >= 2) issues.push('Maneno yaliyotumika kwenye mtihani uliopita: ' + again.slice(0,8).join(', '));
+    return { exam: examData, issues: issues, rep: rep, again: again, total: units(examData).length };
   }
   var first = await run(pick(hist, 25));
   if (!first) return;
   var best = first, redone = false;
   var inside = check(first.exam).some(function(x){ return /limerudia|linafanana|chaguo|tupu/.test(x); });
-  if (inside || (first.rep.length >= 3 && first.rep.length >= first.total * 0.2)) {
+  if (inside || first.again.length >= 3 || (first.rep.length >= 3 && first.rep.length >= first.total * 0.2)) {
     var again = await run(first.rep.concat(units(first.exam)).slice(0,30));
     if (again && again.issues.length < first.issues.length) { best = again; redone = true; }
     examData = best.exam; renderExamEditor();
   }
   show(box, best.issues, redone);
   save(key, units(best.exam).concat(hist));
+  save(tkey, terms(best.exam).concat(old));
 };
 })();
