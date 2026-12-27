@@ -3189,7 +3189,7 @@ async function generateSw4Exam(topics, gradeNum){
 const MATH3_TERM_TEXT = 'MTIHANI WA MUHULA WA ______ ' + new Date().getFullYear();
 const MATH3_MARKS = 1; // alama kwa kila kipengele (i-v)
 
-function math3BuildPrompt(topics, problems){
+function math3BuildPrompt(topics, problems, gradeNum){
   let p = `You are a Tanzanian primary-school MATHEMATICS (Hisabati) examiner (TAMISEMI / Halmashauri style) for STANDARD III (pupils aged 8-9).
 Write the content of a Standard III terminal mathematics test on these topics: "${topics}". Every item must fit the topics where possible and Standard III level (numbers up to 9999 for most items, Tanzanian shillings, kilograms and grams, simple fractions with denominators 2,3,4,5,6,8,10, 12, 14 for same-denominator subtraction).
 Write ALL text in simple standard Kiswahili (numerals stay numerals). Use Tanzanian names, items and money (Sh, senti).
@@ -3212,6 +3212,7 @@ FORMAT EXAMPLE (structure only - do NOT copy content):
   if(problems && problems.length){
     p += `\n\nYOUR PREVIOUS ANSWER WAS REJECTED BECAUSE: ${problems.join('; ')}.\nReturn the COMPLETE JSON object again with every array at its exact count.`;
   }
+  if(gradeNum === 4) p = p.replace('STANDARD III (pupils aged 8-9)', 'STANDARD IV (pupils aged 9-10)').replace(/Standard III/g, 'Standard IV').replace('numbers up to 9999 for most items', 'numbers up to 99999 for most items');
   return p;
 }
 
@@ -3242,7 +3243,8 @@ function math3Check(d){
 
 function math3Fmt(n){ return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
 
-function math3BuildExam(d){
+function math3BuildExam(d, gradeNum){
+  const std = gradeNum === 4 ? 'IV' : 'III';
   const R = i => romanFromIndex(i);
   const BOX = '   [      ]';
   const M = MATH3_MARKS;
@@ -3270,7 +3272,7 @@ function math3BuildExam(d){
   d.q5.qs.forEach((x,i)=> q5.push({ roman:R(i), text:x.q, marks:M }));
   sections.push(mk(5, '5. Chunguza bei ya bidhaa na ujibu maswali.', q5));
 
-  let key = 'MWONGOZO WA KUSAHIHISHA - HISABATI, DARASA LA III\n(Alama ' + M + ' kwa kila kipengele i-v)\n';
+  let key = 'MWONGOZO WA KUSAHIHISHA - HISABATI, DARASA LA ' + std + '\n(Alama ' + M + ' kwa kila kipengele i-v)\n';
   const addKey = (n, arr) => { key += '\nSWALI ' + n + '\n'; arr.forEach((a,i)=>{ key += R(i) + '. ' + a + '\n'; }); };
   addKey(1, d.q1.map(x=>x.ans));
   addKey(2, d.q2.map(x=>x.ans));
@@ -3283,23 +3285,23 @@ function math3BuildExam(d){
       'OFISI YA RAIS TAWALA ZA MIKOA NA SERIKALI ZA MITAA',
       'HALMASHAURI YA WILAYA YA ______________________',
       MATH3_TERM_TEXT,
-      'SOMO LA HISABATI DARASA LA III',
+      'SOMO LA HISABATI DARASA LA ' + std,
       'MUDA: 1:30',
       'JINA LA MWANAFUNZI: ______________________________    SHULE: ______________________'
     ],
     instructions: [], language: 'sw', assessorTable: false
   };
-  return { header, examTitle: 'HISABATI — DARASA LA III', sections, answerKey: key.trim(), workTable: true, endMark: 'MWISHO' };
+  return { header, examTitle: 'HISABATI — DARASA LA ' + std, sections, answerKey: key.trim(), workTable: true, endMark: 'MWISHO' };
 }
 
-async function generateMath3Exam(topics){
+async function generateMath3Exam(topics, gradeNum){
   const model = AI_MODEL;
   const extra = /gpt-oss/i.test(model) ? { reasoning_effort: 'low' } : {};
   let best = null, problems = [], lastErr = null;
   for(let attempt = 1; attempt <= 3; attempt++){
     let raw;
     try{
-      raw = await callClaude(math3BuildPrompt(topics, attempt > 1 ? problems : null), 5000, extra);
+      raw = await callClaude(math3BuildPrompt(topics, attempt > 1 ? problems : null, gradeNum), 5000, extra);
     }catch(e){
       if(!best) throw e;
       lastErr = e; break;
@@ -3319,7 +3321,7 @@ async function generateMath3Exam(topics){
   if(!best) throw new Error((lastErr && lastErr.message) || 'AI haikurudisha mtihani unaoeleweka.');
   if(best.problems.length) throw new Error('Mtihani haukukamilika baada ya majaribio 3 (' + best.problems.join('; ') + '). Bonyeza "Tengeneza Mtihani" tena.');
   const warning = '✔️ Hakikisha majibu ya hesabu kwenye mwongozo kabla ya kuchapisha (majibu ya Swali 3 i na ii yamekokotolewa na programu).';
-  return { exam: math3BuildExam(best.data), warning };
+  return { exam: math3BuildExam(best.data, gradeNum), warning };
 }
 
 /* ===================== HISABATI DARASA LA 5, 6 NA 7 — MUUNDO WA KARATASI HALISI (KIONGEZEO) =====================
@@ -4815,7 +4817,7 @@ async function generateMitihani(){
   const specialFormatPending = isUpperPrimary && (subject === 'Hisabati' || subject === 'Uraia na Maadili');
   const useEng4 = /^darasa/i.test(grade) && (gradeNum === 3 || gradeNum === 4) && subject === 'English'; // karatasi halisi (English, Darasa 3-4)
   const useSw4 = /^darasa/i.test(grade) && (gradeNum === 3 || gradeNum === 4) && subject === 'Kiswahili'; // karatasi halisi (Kiswahili, Darasa 3-4)
-  const useMath3 = /^darasa/i.test(grade) && gradeNum === 3 && subject === 'Hisabati'; // karatasi halisi (Hisabati, Darasa 3)
+  const useMath3 = /^darasa/i.test(grade) && (gradeNum === 3 || gradeNum === 4) && subject === 'Hisabati'; // karatasi halisi (Hisabati, Darasa 3-4)
   const useMath7 = /^darasa/i.test(grade) && gradeNum >= 5 && gradeNum <= 7 && subject === 'Hisabati'; // karatasi halisi (Hisabati, Darasa 5-7)
   const useEng7 = /^darasa/i.test(grade) && gradeNum >= 5 && gradeNum <= 7 && (subject === 'English' || subject === 'Kiingereza'); // karatasi halisi (English, Darasa 5-7)
   const useSw7 = /^darasa/i.test(grade) && gradeNum >= 5 && gradeNum <= 7 && subject === 'Kiswahili'; // karatasi halisi (Kiswahili, Darasa 5-7)
@@ -4908,7 +4910,7 @@ MUHIMU SANA: (1) Kila swali LAZIMA lihusiane moja kwa moja na mada "${topics}" n
       const r = await generateSw4Exam(topics, gradeNum);
       examData = r.exam; mtWarning = r.warning || '';
     } else if(useMath3){
-      const r = await generateMath3Exam(topics);
+      const r = await generateMath3Exam(topics, gradeNum);
       examData = r.exam; mtWarning = r.warning || '';
     } else if(useMath7){
       const r = await generateMath7Exam(topics, gradeNum);
@@ -13971,7 +13973,7 @@ var n=0,iv=setInterval(function(){
   };
 })();
 </script>
-<script src="studio.js"></script><script src="exam-quality.js?v=3"></script>
+<script src="studio.js"></script><script src="exam-quality.js?v=4"></script>
 </body>
 </html>
 
