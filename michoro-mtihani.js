@@ -38,7 +38,7 @@ function maktaba(){
   return new Promise(function(ok, no){ var s = document.createElement('script'); s.src = 'maktaba-michoro.js'; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
 }
 function svg(m, parts){
-  var W = m.upana, H = m.urefu, P = Math.round(W*0.25), f = Math.round((W+2*P)/22), L = 'ABC';
+  var W = m.upana, H = m.urefu, P = parts.length ? Math.round(W*0.14) : 0, f = Math.round((W+2*P)/26), L = 'ABC';
   var s = '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 '+(W+2*P)+' '+H+'" width="'+(W+2*P)+'" height="'+H+'"><rect width="100%" height="100%" fill="#fff"/><image x="'+P+'" y="0" width="'+W+'" height="'+H+'" href="'+m.src+'" xlink:href="'+m.src+'"/>';
   var last = {};
   parts.map(function(a,i){ return {a:a, l:L[i]}; }).sort(function(x,y){ return x.a[1]-y.a[1]; }).forEach(function(o){
@@ -49,7 +49,7 @@ function svg(m, parts){
   return s + '</svg>';
 }
 async function weka(exam, topics, subject){
-  if (!/sayansi|biolojia|fizikia|jiografia|maarifa ya jamii/i.test(subject) || !/MWONGOZO/i.test(exam.answerKey||'')) return false;
+  if (!/sayansi|biolojia|fizikia|jiografia|maarifa ya jamii/i.test(subject)) return false;
   /* App inaamua yenyewe: inasoma mada NA maswali yaliyotungwa, inachukua mchoro unaotajwa zaidi */
   var zote = [topics];
   (exam.sections||[]).forEach(function(s){ (s.questions||[]).forEach(function(x){ zote.push(String(x.text||'')); }); });
@@ -66,11 +66,12 @@ async function weka(exam, topics, subject){
   var names = n === 2 ? 'A na B' : 'A, B na C', fid = 'mk_' + id + '_' + Date.now();
   q.text = nini ? 'Chunguza mchoro ulio hapa chini, kisha taja janga linaloonyeshwa.' : 'Chunguza mchoro wa ' + D[id].neno + ' ulio hapa chini, kisha taja sehemu zilizoandikwa ' + names + '.';
   exam.figs = exam.figs || {}; exam.figs[fid] = { id:fid, svg:svg(m, parts), model:null, title:nini ? 'Mchoro' : m.jina };
-  q.figs = [fid]; q.figOpt = {}; q.figOpt[fid] = { pos:'after', size:'m' };
+  q.figs = [fid]; q.figOpt = {}; q.figOpt[fid] = { pos:'after', size: m.urefu > m.upana*1.1 ? 'l' : 'f' };
   exam.answerKey += '\n\nSWALI LA MCHORO (Sehemu ' + sec.number + ' ' + (q.roman||'') + ') - linachukua nafasi ya jibu lililoandikwa juu:\n' +
     (nini ? nini : parts.map(function(p,i){ return 'ABC'[i] + ' = ' + p[2]; }).join('\n'));
   return true;
 }
+function ujumbe(box, t){ var d = document.createElement('div'); d.className = 'mt-warn'; d.textContent = t; box.prepend(d); }
 var prev = window.generateMitihani;
 if (typeof prev !== 'function') return;
 window.generateMitihani = async function(){
@@ -80,7 +81,12 @@ window.generateMitihani = async function(){
   try {
     var v = function(i){ return (document.getElementById(i)||{}).value || ''; };
     var warn = document.querySelector('#mt_output .mt-warn');
-    if (await weka(examData, v('mt_topics'), v('mt_subject'))) { renderExamEditor(); if (warn) document.getElementById('mt_output').prepend(warn); }
-  } catch(e) { console.log('michoro-mtihani:', e && e.message); }
+    var sw = /sayansi|jiografia|maarifa ya jamii|biolojia|fizikia/i.test(v('mt_subject'));
+    var sawa = await weka(examData, v('mt_topics'), v('mt_subject'));
+    if (sawa) renderExamEditor();
+    var box = document.getElementById('mt_output');
+    if (warn && sawa) box.prepend(warn);
+    if (sw) ujumbe(box, sawa ? 'MCHORO: umewekwa kwenye swali la mwisho.' : 'MCHORO: haukuwekwa; hakuna swali linalolingana na michoro iliyopo.');
+  } catch(e) { ujumbe(document.getElementById('mt_output'), 'MCHORO: hitilafu - ' + (e && e.message || 'maktaba-michoro.js haikupatikana')); }
 };
 })();
