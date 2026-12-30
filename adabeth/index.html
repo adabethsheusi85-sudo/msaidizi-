@@ -1,1 +1,128 @@
+<!DOCTYPE html>
+<html lang="sw"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>Adabeth</title>
+<style>
+:root{--wino:#16243d;--dhahabu:#c8901c;--karatasi:#fff;--meza:#e9ecf1;--mstari:#c5ccd8}
+*{box-sizing:border-box}body{margin:0;background:var(--meza);color:var(--wino);font:16px/1.5 system-ui,sans-serif}
+header{background:var(--wino);color:#fff;padding:18px 16px;border-bottom:6px solid var(--dhahabu)}
+h1{font:700 1.25rem/1.3 Georgia,serif;margin:0}header p{margin:4px 0 0;font:italic .95rem Georgia,serif}
+main{max-width:720px;margin:auto;padding:14px}h2{font:700 1.15rem Georgia,serif;margin:18px 0 8px}
+section{background:var(--karatasi);padding:14px;margin-bottom:12px}
+label{display:block;margin:10px 0 4px;font-weight:600}
+input[type=text],select{width:100%;padding:11px;font:inherit;border:1px solid var(--mstari);background:#fff;color:inherit}
+fieldset{border:0;border-left:3px solid var(--dhahabu);margin:10px 0;padding:0 0 0 10px}legend{font-weight:600;padding:0}
+.c{display:flex;gap:8px;font-weight:400;margin:6px 0}
+button{padding:11px 14px;margin:8px 6px 0 0;border:1px solid var(--wino);background:#fff;color:var(--wino);font:600 .95rem system-ui;cursor:pointer}
+button.k{background:var(--wino);color:#fff}
+.kitabu{border-left:12px solid var(--wino);border-bottom:1px solid var(--mstari);padding:8px 12px;margin-bottom:8px}
+.sek{border-left-color:var(--dhahabu)}[hidden]{display:none!important}
+</style></head><body>
+<header><h1>ADABETH EDUCATIONAL PUBLICATIONS</h1><p>Vitabu Bora, Maarifa Bora, Elimu Bora.</p></header>
+<main>
+<section id="kufuli"><p id="hali">Inathibitisha mmiliki…</p><p><a href="../">Rudi kwenye Msaidizi wa Mwalimu</a></p></section>
+<div id="ndani" hidden>
+<section><h2>Kitabu kipya</h2>
+<label for="jina">Jina la kitabu</label><input type="text" id="jina">
+<label for="darasa">Darasa</label><select id="darasa"></select>
+<label for="somo">Somo</label><select id="somo"></select>
+<label for="ukubwa">Ukubwa wa karatasi</label><select id="ukubwa"></select>
+<label>Umahiri na mada</label><div id="mada"></div>
+<button class="k" id="hifadhi">Hifadhi mradi</button></section>
+<section><h2>Vitabu vyangu</h2><div id="orodha"></div>
+<button id="tuma">Weka nakala kwenye seva</button><button id="vuta">Rejesha kutoka seva</button><p id="ujumbe" role="status"></p></section>
+</div></main>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
+<script>
+const SEVA='https://adabeth-seva.adabethsheusi85.workers.dev';
+const $=i=>document.getElementById(i);
+const el=(t,txt,c)=>{const e=document.createElement(t);if(txt)e.textContent=txt;if(c)e.className=c;return e;};
+const db=new Promise((ok,no)=>{const r=indexedDB.open('adabeth',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);});
+const soma=async k=>{const d=await db;return new Promise((ok,no)=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error);});};
+const andika=async(k,v)=>{const d=await db;return new Promise((ok,no)=>{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=ok;t.onerror=()=>no(t.error);});};
+let M={},miradi=[],mtumiaji,haririId=null,tayari=false;
 
+async function seva(njia,mwili){
+  const t=await mtumiaji.getIdToken();
+  return fetch(SEVA+njia,{method:'POST',headers:{Authorization:'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify(mwili||{})});
+}
+function funga(maelezo){$('ndani').hidden=true;$('kufuli').hidden=false;$('hali').textContent=maelezo;}
+async function hakiki(u){
+  mtumiaji=u;
+  if(!u) return funga('Ingia kwanza kwenye Msaidizi wa Mwalimu, kisha fungua #adabeth tena.');
+  let r=null;
+  try{r=await seva('/thibitisha');}catch(e){}
+  if(r&&(r.status===401||r.status===403)){
+    await andika('mmiliki',null);
+    return funga('Akaunti hii hairuhusiwi. Kama wewe ndiye mmiliki, weka UID hii kwenye OWNER_UID: '+u.uid);
+  }
+  if(r&&r.ok) await andika('mmiliki',u.uid);
+  else if(await soma('mmiliki')!==u.uid) return funga('Seva haijapatikana. Unganisha mtandao, hakikisha adabeth-seva imewekwa, kisha fungua tena.');
+  if(!tayari){tayari=true;await anza();}
+  $('kufuli').hidden=true;$('ndani').hidden=false;
+}
+function chaguo(s,orodha){s.textContent='';orodha.forEach(x=>s.add(new Option(x,x)));}
+function jazaSomo(){
+  const g=$('darasa').value;
+  chaguo($('somo'),Object.keys(M[g]||{}));
+  chaguo($('ukubwa'),g.startsWith('Kidato')?['A4']:['A5','A6']);
+  jazaMada();
+}
+function jazaMada(){
+  const box=$('mada');box.textContent='';
+  (((M[$('darasa').value]||{})[$('somo').value]||{}).k||[]).forEach(k=>{
+    const f=el('fieldset');f.append(el('legend',k.n+' '+k.j));
+    (k.m||[]).forEach(m=>{const l=el('label','','c'),c=el('input');c.type='checkbox';c.value=m.n+' '+m.j;l.append(c,el('span',c.value));f.append(l);});
+    box.append(f);
+  });
+}
+function onyesha(){
+  const o=$('orodha');o.textContent='';
+  if(!miradi.length) o.textContent='Hakuna kitabu bado. Jaza fomu ya juu kuanza.';
+  miradi.forEach(p=>{
+    const d=el('div','','kitabu'+(p.darasa.startsWith('Kidato')?' sek':''));
+    d.append(el('strong',p.jina),el('div',p.darasa+', '+p.somo+', '+p.ukubwa+', mada '+p.mada.length));
+    const h=el('button','Hariri'),f=el('button','Futa');
+    h.onclick=()=>{haririId=p.id;$('jina').value=p.jina;$('darasa').value=p.darasa;jazaSomo();$('somo').value=p.somo;jazaMada();$('ukubwa').value=p.ukubwa;
+      $('mada').querySelectorAll('input').forEach(c=>c.checked=p.mada.includes(c.value));scrollTo(0,0);};
+    f.onclick=async()=>{if(!confirm('Futa "'+p.jina+'"?'))return;miradi=miradi.filter(x=>x.id!==p.id);if(haririId===p.id)haririId=null;await andika('miradi',miradi);onyesha();};
+    d.append(h,f);o.append(d);
+  });
+}
+async function anza(){
+  M=JSON.parse(await soma('mtaala')||'{}');
+  miradi=await soma('miradi')||[];
+  const namba=g=>g.includes('Awali')?0:(g.startsWith('Darasa')?10:20)+parseInt(g.replace(/\D/g,''),10);
+  chaguo($('darasa'),Object.keys(M).sort((a,b)=>namba(a)-namba(b)));
+  $('darasa').onchange=jazaSomo;$('somo').onchange=jazaMada;jazaSomo();onyesha();
+  if(!Object.keys(M).length) $('ujumbe').textContent='Mtaala haujanakiliwa. Fungua app kuu kwa #adabeth.';
+}
+$('hifadhi').onclick=async()=>{
+  const mada=[...$('mada').querySelectorAll('input:checked')].map(c=>c.value),jina=$('jina').value.trim();
+  if(!jina||!mada.length) return alert('Andika jina la kitabu na uchague angalau mada moja.');
+  const zamani=miradi.find(x=>x.id===haririId)||{id:Date.now()};
+  const p=Object.assign({},zamani,{jina,darasa:$('darasa').value,somo:$('somo').value,ukubwa:$('ukubwa').value,mada,tarehe:new Date().toISOString()});
+  miradi=[p,...miradi.filter(x=>x.id!==p.id)];
+  await andika('miradi',miradi);haririId=null;$('jina').value='';jazaMada();onyesha();$('ujumbe').textContent='Mradi umehifadhiwa kwenye kifaa.';
+};
+async function nakala(njia,mwili){
+  try{const r=await seva(njia,mwili);if(!r.ok)throw 0;return await r.json();}
+  catch(e){$('ujumbe').textContent='Imeshindikana. Angalia mtandao na seva.';return null;}
+}
+$('tuma').onclick=async()=>{
+  if(!miradi.length&&!confirm('Huna vitabu hapa. Kufuta nakala iliyo kwenye seva?'))return;
+  if(await nakala('/hifadhi',{miradi}))$('ujumbe').textContent='Nakala imewekwa kwenye seva.';
+};
+$('vuta').onclick=async()=>{
+  if(!confirm('Nakala ya seva itachukua nafasi ya orodha iliyo hapa. Endelea?'))return;
+  const j=await nakala('/soma');if(!j)return;
+  if(!j.miradi){$('ujumbe').textContent='Seva haina nakala bado.';return;}
+  miradi=j.miradi;await andika('miradi',miradi);onyesha();$('ujumbe').textContent='Imerejeshwa.';
+};
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(typeof firebase==='undefined') funga('Firebase haijapakiwa. Unganisha mtandao kisha fungua tena.');
+else{
+  firebase.initializeApp({apiKey:'AIzaSyC0oYpwYe7nhz_nQDFtjn3vVt0WvrpZ5f4',authDomain:'msaidizi-wa-mwalimu.firebaseapp.com',projectId:'msaidizi-wa-mwalimu'});
+  firebase.auth().onAuthStateChanged(u=>hakiki(u).catch(()=>funga('Hitilafu imetokea. Fungua ukurasa tena.')));
+}
+</script></body></html>
