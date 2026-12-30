@@ -44,7 +44,7 @@ let M={},miradi=[],mtumiaji,haririId=null,tayari=false;
 
 async function seva(njia,mwili){
   const t=await mtumiaji.getIdToken();
-  return fetch(SEVA+njia,{method:'POST',headers:{Authorization:'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify(mwili||{})});
+  return fetch(SEVA+njia,{method:'POST',signal:AbortSignal.timeout(njia==='/thibitisha'?10000:90000),headers:{Authorization:'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify(mwili||{})});
 }
 function funga(maelezo){$('ndani').hidden=true;$('kufuli').hidden=false;$('hali').textContent=maelezo;}
 async function hakiki(u){
@@ -125,5 +125,8 @@ else{
   firebase.initializeApp({apiKey:'AIzaSyC0oYpwYe7nhz_nQDFtjn3vVt0WvrpZ5f4',authDomain:'msaidizi-wa-mwalimu.firebaseapp.com',projectId:'msaidizi-wa-mwalimu'});
   firebase.auth().onAuthStateChanged(u=>hakiki(u).catch(()=>funga('Hitilafu imetokea. Fungua ukurasa tena.')));
 }
+</script>
+<script src="injini.js"></script>
+<script src="kava.js"></script>
+</body></html>
 
-</script></body></html>
