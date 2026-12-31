@@ -251,6 +251,134 @@ D.kontua.tambua = false; D.kontua.neno = "ramani ya kontua"; D.kontua.p = [[0.36
 D.kaldera_hatua.tambua = false; D.kaldera_hatua.neno = "kutokea kwa kaldera"; D.kaldera_hatua.p = [[0.16, 0.2, "Koni ya volkano"], [0.17, 0.75, "Chemba ya magma"], [0.8, 0.28, "Kaldera"]];
 D.jiwe_uyoga.tambua = false; D.jiwe_uyoga.neno = "mwamba uyoga"; D.jiwe_uyoga.p = [[0.5, 0.18, "Kofia ya mwamba mgumu"], [0.48, 0.62, "Shingo iliyomomonyolewa"], [0.2, 0.49, "Upepo"], [0.2, 0.85, "Mchanga"]];
 D.mbambuko.tambua = false; D.mbambuko.neno = "mbambuko wa mwamba"; D.mbambuko.p = [[0.52, 0.13, "Tabaka linalobambuka"], [0.38, 0.7, "Mwamba mama"], [0.72, 0.62, "Ufa"]];
+/* Kiingereza (sekondari): jina, maneno ya kutambua, sehemu kwa mpangilio wa p */
+var EN = {
+ moyo:{neno:"heart", re:/\bheart\b/i, p:["Aorta", "Pulmonary artery", "Vena cava", "Right atrium", "Left atrium", "Right ventricle", "Left ventricle"]},
+ jicho:{neno:"human eye", re:/\beye\b/i, p:["Cornea", "Lens", "Iris", "Sclera", "Retina", "Optic nerve"]},
+ sikio:{neno:"human ear", re:/\bear\b|hearing/i, p:["Pinna", "Auditory canal", "Ear drum", "Cochlea"]},
+ jino:{neno:"tooth", re:/\btooth\b|\bteeth\b/i, p:["Enamel", "Dentine", "Pulp", "Gum"]},
+ ua:{neno:"flower", re:/\bflowers?\b|pollination/i, p:["Petal", "Anther", "Stigma", "Ovary", "Sepal"]},
+ mbegu:{neno:"bean seed", re:/\bseeds?\b/i, p:["Testa", "Plumule", "Radicle", "Cotyledon"]},
+ neuroni:{neno:"neurone", re:/neur(on|one)|nerve cell/i, p:["Dendrite", "Nucleus", "Axon", "Axon terminals"]},
+ figo:{neno:"urinary system", re:/kidney|urinary|excretion/i, p:["Kidney", "Ureter", "Urinary bladder", "Urethra"]},
+ mmengenyo:{neno:"digestive system", re:/digest|alimentary/i, p:["Oesophagus", "Liver", "Stomach", "Large intestine", "Small intestine"]},
+ mapafu:{neno:"respiratory system", re:/lungs?\b|respiratory|breathing/i, p:["Larynx", "Trachea", "Bronchus", "Lung"]},
+ ngozi:{neno:"human skin", re:/\bskin\b/i, p:["Hair", "Epidermis", "Sweat gland", "Sebaceous gland", "Hair root", "Fat layer"]},
+ ubongo:{neno:"human brain", re:/\bbrain\b/i, p:["Cerebrum", "Cerebellum", "Brain stem"]},
+ mifupa:{neno:"human skeleton", re:/skeleton|skeletal/i, p:["Skull", "Ribs", "Pelvis", "Femur", "Humerus"]},
+ seli_mnyama:{neno:"animal cell", re:/animal cell/i, p:["Cell membrane", "Nucleus", "Mitochondrion", "Cytoplasm"]},
+ seli_mmea:{neno:"plant cell", re:/plant cell/i, p:["Cell wall", "Cell membrane", "Nucleus", "Vacuole", "Chloroplast", "Cytoplasm"]},
+ uzazi_mwanamke:{neno:"female reproductive system", re:/female reproductive/i, p:["Ovary", "Fallopian tube", "Uterus", "Cervix", "Vagina"]},
+ uzazi_mwanaume:{neno:"male reproductive system", re:/male reproductive/i, p:["Testis", "Urinary bladder", "Penis", "Sperm duct"]},
+ kiungo:{neno:"synovial joint", re:/synovial|\bjoints?\b/i, p:["Bone", "Cartilage", "Synovial fluid", "Joint capsule"]},
+ euglena:{neno:"Euglena", re:/euglena/i, p:["Flagellum", "Nucleus", "Chloroplast", "Contractile vacuole", "Eye spot"]},
+ bakteria:{neno:"bacterium", re:/bacteri/i, p:["Flagellum", "Pili", "DNA", "Cell wall"]},
+ kuvu:{neno:"fungus (mould)", re:/fung(us|i)\b|mould/i, p:["Sporangium", "Spores", "Sporangiophore", "Rhizoids"]},
+ jani:{neno:"internal structure of a leaf", re:/structure of (a |the )?leaf|leaf structure/i, p:["Upper epidermis", "Palisade cells", "Spongy cells", "Vein (vascular bundle)"]},
+ tegu:{neno:"tapeworm", re:/tapeworm|taenia/i, p:["Hooks", "Suckers", "Neck", "Proglottid"]},
+ seli_za_damu:{neno:"blood cells", re:/blood cells?/i, p:["Red blood cells", "White blood cell", "Platelet"]},
+ mzunguko_damu:{neno:"blood circulatory system", re:/circulat/i, p:["Lungs", "Heart", "Blood capillaries"]},
+ uotaji:{neno:"seed germination", re:/germination/i, p:["Seed", "Radicle", "Cotyledon", "Foliage leaves"]},
+ dna:{neno:"DNA molecule", re:/\bDNA\b/i, p:["Base pairs", "Sugar-phosphate backbone"]},
+ maisha_kipepeo:{neno:"life cycle of a butterfly", re:/butterfly/i, p:["Eggs", "Caterpillar (larva)", "Pupa", "Adult butterfly"]},
+ maisha_chura:{neno:"life cycle of a frog", re:/\bfrog|toad/i, p:["Eggs", "Tadpole", "Froglet", "Adult frog"]},
+ maisha_mbu:{neno:"life cycle of a mosquito", re:/mosquito/i, p:["Eggs", "Larva", "Pupa", "Adult mosquito"]},
+ maisha_inzi:{neno:"life cycle of a housefly", re:/house ?fl(y|ies)/i, p:["Eggs", "Larva (maggot)", "Pupa", "Adult housefly"]},
+ maisha_panzi:{neno:"life cycle of a grasshopper", re:/grasshopper/i, p:["Adult grasshopper", "Eggs", "Nymph"]},
+ volkano_muundo:{neno:"structure of a volcano", re:/volcan/i, p:["Ash and gases", "Crater", "Main vent", "Side vent", "Magma chamber"]},
+ udongo_tabaka:{neno:"soil profile", re:/soil (profile|layers|horizons)/i, p:["Topsoil", "Subsoil", "Broken rock", "Parent rock"]},
+ kipima_mvua:{neno:"rain gauge", re:/rain ?gauge/i, p:["Funnel", "Collecting bottle", "Rain water", "Outer cylinder"]},
+ kupatwa:{neno:"eclipse of the sun", re:/solar eclipse|eclipse of the sun/i, p:["Sun", "Moon", "Earth"]},
+ saketi:{neno:"electric circuit", re:/electric(al)? circuit/i, p:["Bulb", "Battery (cells)", "Switch (closed)", "Connecting wire"]},
+ mzunguko_wa_maji:{neno:"water cycle", re:/water cycle|hydrological/i, p:["Evaporation", "Condensation (clouds)", "Rain", "Surface runoff", "Ground water", "Sea or lake"]},
+ sumaku:{neno:"magnetic field of a bar magnet", re:/bar magnet|magnetic field/i, p:["North pole (N)", "South pole (S)", "Magnetic field lines"]},
+ sumaku_mbili:{neno:"two attracting magnets", re:/attracti(on|ng) (of )?(magnets|poles)/i, p:["Magnet", "Attracting field lines", "South pole (S)"]},
+ solenoidi:{neno:"magnetic field of a solenoid", re:/solenoid/i, p:["Solenoid (coil)", "Magnetic field lines", "Battery"]},
+ lenzi:{neno:"convex lens", re:/convex lens|converging lens/i, p:["Incoming parallel rays", "Convex lens", "Focal point"]},
+ lenzi_concave:{neno:"concave lens", re:/concave lens|diverging lens/i, p:["Incident ray", "Concave lens", "Virtual focus", "Diverged ray"]},
+ kapi:{neno:"single fixed pulley", re:/pulley/i, p:["Pulley", "Load", "Rope", "Effort"]},
+ mfumo_kapi:{neno:"two-pulley system", re:/pulley system|block and tackle/i, p:["Fixed pulley", "Movable pulley", "Effort", "Load"]},
+ atomi:{neno:"atom", re:/\batoms?\b|atomic structure/i, p:["Nucleus", "Inner shell", "Electron", "Outer shell"]},
+ hali_za_maada:{neno:"three states of matter", re:/states of matter/i, p:["Solid", "Liquid", "Gas"]},
+ mche:{neno:"dispersion of light", re:/dispersion|prism/i, p:["White light", "Glass prism", "Spectrum"]},
+ vyombo_maabara:{neno:"laboratory apparatus", re:/laboratory apparatus/i, p:["Conical flask", "Beaker", "Liquid"]},
+ mfumo_jua:{neno:"solar system", re:/solar system|planets/i, p:["Sun", "Orbit", "Ringed planet (Saturn)"]},
+ msafara_joto:{neno:"convection", re:/convection/i, p:["Thermometer", "Convection currents", "Water", "Heat source"]},
+ kichomeo:{neno:"heating with a Bunsen burner", re:/bunsen/i, p:["Beaker", "Wire gauze", "Tripod stand", "Bunsen burner"]},
+ saketi_mfululizo:{neno:"series circuit", re:/series circuit|in series/i, p:["Battery", "Switch", "Bulb", "Connecting wire"]},
+ saketi_sambamba:{neno:"parallel circuit", re:/parallel circuit|in parallel/i, p:["Battery", "Switch", "Bulb", "Wire junction"]},
+ periskopu:{neno:"periscope", re:/periscope/i, p:["Upper plane mirror", "Lower plane mirror", "Incident ray of light"]},
+ wimbi:{neno:"transverse wave", re:/transverse wave|\bwaves?\b/i, p:["Wavelength", "Amplitude", "Crest", "Trough"]},
+ wimbi_longitudinal:{neno:"longitudinal wave", re:/longitudinal|sound waves?/i, p:["Compression", "Rarefaction", "Wavelength"]},
+ transfoma:{neno:"transformer", re:/transformer/i, p:["Primary coil", "Secondary coil", "Soft iron core"]},
+ uchenjuaji:{neno:"simple distillation", re:/distillation/i, p:["Thermometer", "Distillation flask", "Condenser", "Burner", "Distillate"]},
+ uchenjuaji_sehemu:{neno:"fractional distillation", re:/fractional distillation/i, p:["Thermometer", "Fractionating column", "Condenser", "Mixture", "Distillate"]},
+ titresheni:{neno:"titration", re:/titration/i, p:["Burette", "Tap", "Conical flask", "Stand"]},
+ kukusanya_gesi:{neno:"collection of gas over water", re:/over water/i, p:["Thistle funnel", "Reaction flask", "Delivery tube", "Collected gas", "Water"]},
+ kukusanya_gesi_hewa:{neno:"collection of gas by displacement of air", re:/displacement of air|upward delivery/i, p:["Reaction flask", "Delivery tube", "Gas jar", "Stand"]},
+ kifungo_covalent:{neno:"covalent bond", re:/covalent/i, p:["Atomic nucleus", "Shared electrons", "Outer shell electron"]},
+ kifungo_maji:{neno:"water molecule", re:/water molecule/i, p:["Oxygen nucleus", "Hydrogen atom", "Shared electrons", "Lone pair electrons"]},
+ kifungo_metali:{neno:"metallic bond", re:/metallic bond/i, p:["Positive metal ion", "Free electron"]},
+ nyenzo:{neno:"classes of levers", re:/\blevers?\b/i, p:["Fulcrum", "Load", "Effort"]},
+ barometa_manometa:{neno:"barometer and manometer", re:/barometer|manometer/i, p:["Vacuum", "Mercury column", "Mercury dish", "Manometer"]},
+ haidrometa:{neno:"hydrometer", re:/hydrometer/i, p:["Graduated stem", "Float bulb", "Lead shots", "Liquid"]},
+ elektroskopu:{neno:"gold leaf electroscope", re:/electroscope/i, p:["Metal cap", "Insulating stopper", "Metal rod", "Gold leaves", "Glass jar"]},
+ mota:{neno:"electric motor", re:/electric motor|d\.?c\.? motor/i, p:["North pole", "Coil", "Commutator", "Brush", "Axle"]},
+ akisi:{neno:"reflection of light", re:/reflection of light|laws of reflection/i, p:["Incident ray", "Reflected ray", "Normal", "Plane mirror"]},
+ akisi_kamili:{neno:"total internal reflection", re:/total internal/i, p:["Incident ray", "Point of total internal reflection", "Reflected ray", "Glass"]},
+ mpindo_mwanga:{neno:"refraction of light", re:/refraction/i, p:["Incident ray", "Refracted ray", "Emergent ray", "Normal", "Glass block"]},
+ vifaa_vipimo:{neno:"vernier caliper and micrometer screw gauge", re:/vernier|micrometer/i, p:["Main scale", "Caliper jaws", "Thimble", "Micrometer frame"]},
+ chupa_chai:{neno:"vacuum flask", re:/vacuum flask|thermos/i, p:["Stopper", "Vacuum", "Glass walls", "Liquid", "Support"]},
+ utepe_metali:{neno:"bimetallic strip", re:/bimetal/i, p:["Clamp", "Upper metal", "Lower metal", "Heat source"]},
+ presi_haidroliki:{neno:"hydraulic press", re:/hydraulic/i, p:["Small piston", "Large piston", "Liquid", "Load"]},
+ pendulumu:{neno:"simple pendulum", re:/pendulum/i, p:["Support", "String", "Bob", "Direction of oscillation"]},
+ spring_hooke:{neno:"Hooke's law experiment", re:/hooke|spiral spring/i, p:["Spring", "Ruler", "Weight", "Stand"]},
+ mteremko:{neno:"forces on an inclined plane", re:/inclined plane/i, p:["Weight", "Normal reaction", "Force up the plane", "Plane surface"]},
+ kengele_umeme:{neno:"electric bell", re:/electric bell/i, p:["Gong", "Hammer", "Electromagnet", "Armature", "Contact screw", "Switch"]},
+ daraja_wheatstone:{neno:"Wheatstone bridge", re:/wheatstone/i, p:["Galvanometer", "Resistor", "Battery", "Switch"]},
+ cro:{neno:"cathode ray tube", re:/cathode ray/i, p:["Electron gun", "Y-plates", "Screen"]},
+ rektifaya_daraja:{neno:"bridge rectifier", re:/rectifi/i, p:["AC supply", "Diode", "Load resistor"]},
+ mwendo_projectile:{neno:"projectile motion", re:/projectile/i, p:["Projectile", "Horizontal velocity component", "Vertical velocity component", "Highest point"]},
+ archimedes:{neno:"Archimedes' principle", re:/archimedes|upthrust/i, p:["Spring balance", "Immersed object", "Water", "Displaced water"]},
+ darubini:{neno:"telescope", re:/telescope/i, p:["Objective lens", "Eyepiece lens", "Focal point", "Incident rays"]},
+ mpasuko_kiini:{neno:"nuclear fission", re:/fission/i, p:["Bombarding neutron", "Heavy nucleus", "Daughter nucleus", "Released neutron"]},
+ elektrolisisi_maji:{neno:"electrolysis of water", re:/electrolysis/i, p:["Battery", "Switch", "Electrode", "Water"]},
+ faneli_kutenganisha:{neno:"separating funnel", re:/separating funnel|immiscible/i, p:["Stopper", "Lighter liquid", "Heavier liquid", "Tap", "Beaker"]},
+ kromatografia:{neno:"paper chromatography", re:/chromatograph/i, p:["Chromatography paper", "Starting spot", "Separated colours", "Solvent"]},
+ usablimishaji:{neno:"sublimation", re:/sublimation/i, p:["Cotton wool", "Evaporating dish", "Solid mixture", "Burner"]},
+ tanuri_chuma:{neno:"blast furnace", re:/blast furnace|extraction of iron/i, p:["Raw material inlet", "Hot air pipe", "Iron outlet", "Molten iron"]},
+ uchujaji:{neno:"filtration", re:/filtration/i, p:["Glass rod", "Filter funnel", "Residue", "Filtrate", "Beaker"]},
+ gesi_ndani_ya_maji:{neno:"dissolving a very soluble gas", re:/very soluble gas/i, p:["Gas flask", "Delivery tube", "Water"]},
+ seli_galvanic:{neno:"electrochemical cell", re:/galvanic|voltaic|electrochemical/i, p:["Voltmeter", "Salt bridge", "Electrode", "Electrolyte solution"]},
+ mtambo_kichocheo:{neno:"catalytic reactor", re:/catalytic|contact process/i, p:["Catalyst bed", "Cooler", "Liquid product", "Incoming gases"]},
+ kupasha_mvuke:{neno:"heating on a water bath", re:/water bath|steam bath/i, p:["Evaporating dish", "Boiling water", "Wire gauze", "Burner"]},
+ jedwali_elementi:{neno:"periodic table", re:/periodic table/i, p:["Group I (alkali metals)", "Noble gases", "Transition elements", "Lanthanides and actinides"]},
+ mtambo_viwanda:{neno:"industrial reactor", re:/industrial (plant|reactor)/i, p:["Reaction vessel", "Pump", "Spray tower", "First chamber"]},
+ sindano_gesi:{neno:"measuring gas volume with a syringe", re:/gas syringe|rate of reaction/i, p:["Dropping funnel", "Conical flask", "Gas syringe", "Stand"]},
+ kutu:{neno:"rusting experiment", re:/rusting|corrosion/i, p:["Nail", "Stopper", "Drying agent", "Water"]},
+ almasi_grafiti:{neno:"structures of carbon", re:/diamond|graphite|allotrop/i, p:["Diamond", "Graphite", "Carbon atom", "Weak forces between layers"]},
+ kimiani_ioni:{neno:"ionic lattice", re:/ionic (lattice|bond|compound)/i, p:["Large ion", "Small ion", "Ionic bond"]},
+ mnara_ukenekaji:{neno:"fractionating tower for crude oil", re:/crude oil|petroleum/i, p:["Furnace", "Fractionating tower", "Light fraction", "Heavy fraction"]},
+ jaribio_gesi:{neno:"testing for a gas", re:/test(ing)? (for )?(a |the )?gas|lime ?water/i, p:["Reaction mixture", "Stopper", "Delivery tube", "Test liquid"]},
+ usafishaji_maji:{neno:"water treatment", re:/water (treatment|purification)/i, p:["Screen", "Sedimentation tank", "Filtration tank", "Clean water tank"]},
+ kalibu:{neno:"heating in a crucible", re:/crucible/i, p:["Lid", "Crucible", "Pipe-clay triangle", "Burner"]},
+ desiketa_kinu:{neno:"desiccator, mortar and pestle", re:/desiccator|mortar/i, p:["Desiccator", "Drying agent", "Mortar", "Pestle"]},
+ upepo_vipimo:{neno:"wind instruments", re:/wind (vane|instruments)|anemometer/i, p:["Wind vane", "Anemometer cups", "Post"]},
+ kipimajoto_six:{neno:"maximum and minimum thermometer", re:/maximum and minimum|six'?s thermometer/i, p:["Bulb", "Index marker", "Mercury"]},
+ kunjamano_ufa:{neno:"folded rocks and a rift valley", re:/folding|faulting|rift valley/i, p:["Anticline", "Syncline", "Rift valley", "Fault walls"]},
+ dira:{neno:"compass", re:/\bcompass\b|Magnetic North/i, p:["North", "East", "South", "West"]},
+ kontua:{neno:"contour map", re:/contour/i, p:["Hill top", "River", "Contour line"]},
+ miamba_moto:{neno:"igneous rock features", re:/igneous|intrusive/i, p:["Laccolith", "Sill", "Dyke", "Batholith", "Volcano"]},
+ mvua_frontal:{neno:"frontal rainfall", re:/frontal|cyclonic rain/i, p:["Warm air", "Cold air", "Clouds", "Rain", "Front"]},
+ kaldera_hatua:{neno:"formation of a caldera", re:/formation of (a )?caldera/i, p:["Volcanic cone", "Magma chamber", "Caldera"]},
+ jiwe_uyoga:{neno:"mushroom rock", re:/mushroom rock|wind erosion/i, p:["Hard rock cap", "Eroded neck", "Wind", "Sand"]},
+ barafu_milima:{neno:"glacial mountain features", re:/glacia/i, p:["Pyramidal peak", "Tarn", "Arete", "Cirque"]},
+ bonde_mto:{neno:"river valley", re:/river valley|flood ?plain/i, p:["River channel", "Flood plain", "Valley side", "Alluvium"]},
+ ziwa_kreta:{neno:"caldera lake", re:/caldera lake|crater lake/i, p:["Caldera lake", "Small volcanic cone", "Caldera rim", "Fault"]},
+ mmomonyoko_korongo:{neno:"gully erosion", re:/gull(y|ies)|soil erosion/i, p:["Gully", "Deposited material", "Trees (vegetation)", "Soil layers"]},
+ mbambuko:{neno:"exfoliation of rock", re:/exfoliation/i, p:["Peeling layer", "Parent rock", "Crack"]},
+ grafu_nishati:{neno:"reaction energy diagram", re:/activation energy|exothermic|endothermic/i, p:["Reactants", "Activation energy", "Products of exothermic reaction", "Products of endothermic reaction"]}
+};
 function maktaba(){
   if (window.MaktabaMichoro) return Promise.resolve();
   return new Promise(function(ok, no){ var s = document.createElement('script'); s.src = 'maktaba-michoro.js'; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
@@ -266,36 +394,63 @@ function svg(m, parts){
   });
   return s + '</svg>';
 }
+/* Somo linaruhusu michoro yake tu (somo la mchoro linatoka maktaba-michoro.js) */
+function inaruhusiwa(k, somo, subject){
+  var s = subject.toLowerCase();
+  if (/jiografia|geography|maarifa ya jamii/.test(s)) return somo === 'Jiografia';
+  if (/biolojia|biology|nutrition/.test(s)) return somo === 'Biolojia';
+  if (/fizikia|physics/.test(s)) return somo === 'Fizikia';
+  if (/kemia|chemistry/.test(s)) return somo === 'Kemia';
+  if (/agriculture/.test(s)) return somo === 'Biolojia' || k === 'udongo_tabaka' || k === 'kipima_mvua';
+  /* Sayansi: Biolojia, Fizikia, Kemia na chache za mazingira */
+  return somo !== 'Jiografia' || /^(mzunguko_wa_maji|udongo_tabaka|mfumo_jua|kupatwa|kipima_mvua)$/.test(k);
+}
+/* Michoro iliyotumika karibuni inasubiri, ili isijirudie */
+function zilizotumika(){ try { return JSON.parse(localStorage.getItem('mk_karibuni')) || []; } catch(e) { return []; } }
+function kumbuka(k){ try { localStorage.setItem('mk_karibuni', JSON.stringify([k].concat(zilizotumika().filter(function(x){ return x !== k; })).slice(0, 30))); } catch(e) {} }
 async function weka(exam, topics, subject){
-  if (!/sayansi|biolojia|fizikia|kemia|jiografia|maarifa ya jamii/i.test(subject)) return false;
+  var en = /biology|physics|chemistry|geography|agriculture|human nutrition/i.test(subject);
+  if (!en && !/sayansi|biolojia|fizikia|kemia|jiografia|maarifa ya jamii/i.test(subject)) return false;
+  /* Mtihani wa Kiingereza unatumia michoro yenye tafsiri tu */
+  var T = en ? EN : D;
   /* App inaamua yenyewe: inasoma mada NA maswali yaliyotungwa, inachukua mchoro unaotajwa zaidi */
   var zote = [topics];
   (exam.sections||[]).forEach(function(s){ (s.questions||[]).forEach(function(x){ zote.push(String(x.text||'')); }); });
-  var urefuWa = function(k,t){ var x = D[k].re.exec(t), n = (D[k].neno||'').toLowerCase(), u = x ? x[0].length : 0; return n && t.toLowerCase().indexOf(n) >= 0 ? Math.max(u, n.length) : u; };
+  var urefuWa = function(k,t){ var x = T[k].re.exec(t), n = (T[k].neno||'').toLowerCase(), u = x ? x[0].length : 0; return n && t.toLowerCase().indexOf(n) >= 0 ? Math.max(u, n.length) : u; };
   var alama = function(k){ return zote.filter(function(t){ return urefuWa(k,t); }).length; };
   var upekee = function(k){ return Math.max.apply(null, zote.map(function(t){ return urefuWa(k,t); })); };
-  var id = Object.keys(D).filter(alama).sort(function(a,b){ return alama(b) - alama(a) || upekee(b) - upekee(a); })[0];
+  await maktaba();
+  var karibuni = zilizotumika();
+  var umri = function(k){ var i = karibuni.indexOf(k); return i < 0 ? 999 : i; };
+  var id = Object.keys(T).filter(function(k){ var m = window.MaktabaMichoro.pata(k); return m && inaruhusiwa(k, m.somo, subject) && alama(k); })
+    .sort(function(a,b){ return umri(b) - umri(a) || alama(b) - alama(a) || upekee(b) - upekee(a); })[0];
   if (!id) return false;
   var sec = null, q = null;
   (exam.sections||[]).forEach(function(s){ (s.questions||[]).forEach(function(x){ if (parseFloat(x.marks) > 0 && (!D[id].tambua || parseFloat(x.marks) <= 3)) { sec = s; q = x; } }); });
+  /* Sekondari: tumia swali la Section B kama lipo (si essay ya Section C) */
+  if (en) (exam.sections||[]).forEach(function(s){ if (s.number === 'B') (s.questions||[]).forEach(function(x){ if (parseFloat(x.marks) > 0) { sec = s; q = x; } }); });
   if (!q) return false;
   await maktaba();
   var m = window.MaktabaMichoro.pata(id); if (!m) return false;
   var n = Math.min(3, Math.max(2, Math.round(q.marks) || 2));
-  var nini = D[id].tambua ? m.jina.replace(/\s*\([^)]*\)/g, '') : D[id].nini, jina = String(D[id].neno||'').toLowerCase();
+  var nini = en ? '' : D[id].tambua ? m.jina.replace(/\s*\([^)]*\)/g, '') : D[id].nini, jina = String(T[id].neno||'').toLowerCase();
   /* Sehemu inayotajwa ndani ya swali haiulizwi, ili jibu lisionekane */
-  var salama = nini ? [] : D[id].p.filter(function(p){ return (' '+jina+' ').indexOf(' '+p[2].toLowerCase().replace(/ *\(.*/,'')+' ') < 0; });
+  var P = en ? EN[id].p.map(function(t,i){ return [D[id].p[i][0], D[id].p[i][1], t]; }) : D[id].p;
+  var salama = nini ? [] : P.filter(function(p){ return (' '+jina+' ').indexOf(' '+p[2].toLowerCase().replace(/ *\(.*/,'')+' ') < 0; });
   var ficha = !nini && salama.length < 2;
-  var parts = nini ? [] : (ficha ? D[id].p : salama).slice().sort(function(){ return Math.random()-0.5; }).slice(0, n);
+  var parts = nini ? [] : (ficha ? P : salama).slice().sort(function(){ return Math.random()-0.5; }).slice(0, n);
   var names = parts.length === 2 ? 'A na B' : 'A, B na C', fid = 'mk_' + id + '_' + Date.now();
   q.text = D[id].tambua ? 'Chunguza mchoro ulio hapa chini, kisha taja kinachoonyeshwa.' : nini ? 'Chunguza mchoro ulio hapa chini, kisha taja janga linaloonyeshwa.' : 'Chunguza mchoro' + (ficha ? '' : ' wa ' + D[id].neno) + ' ulio hapa chini, kisha taja sehemu zilizoandikwa ' + names + '.';
-  exam.figs = exam.figs || {}; exam.figs[fid] = { id:fid, svg:svg(m, parts), model:null, title:nini ? 'Mchoro' : m.jina };
+  if (en) q.text = 'Study the diagram' + (ficha ? '' : ' of the ' + T[id].neno) + ' below, then name the parts labelled ' + (parts.length === 2 ? 'A and B' : 'A, B and C') + '.\n' + parts.map(function(p,i){ return 'ABC'[i] + ' ..............................................'; }).join('\n');
+  kumbuka(id);
+  exam.figs = exam.figs || {}; exam.figs[fid] = { id:fid, svg:svg(m, parts), model:null, title:en ? 'Diagram' : nini ? 'Mchoro' : m.jina };
   q.figs = [fid]; q.figOpt = {}; q.figOpt[fid] = { pos:'after', size: m.urefu > m.upana*1.6 ? 'l' : 'f' };
-  exam.answerKey += '\n\nSWALI LA MCHORO (Sehemu ' + sec.number + ' ' + (q.roman||'') + ') - linachukua nafasi ya jibu lililoandikwa juu:\n' +
+  exam.answerKey += (en ? '\n\nDIAGRAM QUESTION (Section ' + sec.number + ', Question ' + (q.roman||'') + ') - replaces the answer given above:\n' : '\n\nSWALI LA MCHORO (Sehemu ' + sec.number + ' ' + (q.roman||'') + ') - linachukua nafasi ya jibu lililoandikwa juu:\n') +
     (nini ? nini : parts.map(function(p,i){ return 'ABC'[i] + ' = ' + p[2]; }).join('\n'));
   return true;
 }
 function ujumbe(box, t){ var d = document.createElement('div'); d.className = 'mt-warn'; d.textContent = t; box.prepend(d); }
+function unganisha(){
 var prev = window.generateMitihani;
 if (typeof prev !== 'function') return;
 window.generateMitihani = async function(){
@@ -305,13 +460,15 @@ window.generateMitihani = async function(){
   try {
     var v = function(i){ return (document.getElementById(i)||{}).value || ''; };
     var warn = document.querySelector('#mt_output .mt-warn');
-    var sw = /sayansi|jiografia|maarifa ya jamii|biolojia|fizikia|kemia/i.test(v('mt_subject'));
+    var sw = /sayansi|jiografia|maarifa ya jamii|biolojia|fizikia|kemia|biology|physics|chemistry|geography|agriculture|nutrition/i.test(v('mt_subject'));
     var sawa = await weka(examData, v('mt_topics'), v('mt_subject'));
     if (sawa) renderExamEditor();
     var box = document.getElementById('mt_output');
     if (warn && sawa) box.prepend(warn);
-    if (sw) ujumbe(box, sawa ? 'MCHORO: umewekwa kwenye swali la mwisho.' : 'MCHORO: haukuwekwa; hakuna swali linalolingana na michoro iliyopo.');
+    if (sw) ujumbe(box, sawa ? 'MCHORO: umewekwa kwenye mtihani (angalia marking scheme kujua ni swali gani).' : 'MCHORO: haukuwekwa; hakuna swali linalolingana na michoro iliyopo.');
   } catch(e) { ujumbe(document.getElementById('mt_output'), 'MCHORO: hitilafu - ' + (e && e.message || 'maktaba-michoro.js haikupatikana')); }
 };
+}
+if (document.readyState === 'complete') unganisha(); else window.addEventListener('load', unganisha);
 })();
 
