@@ -140,7 +140,7 @@ function jenga(){
   const T=(sw,e)=>en()?e:sw;
   const uk=(c)=>{const d=el('div','',c?'uk '+c:'uk');chapa.append(d);return d;};
   const kava=uk('kava mwisho');
-  kava.append(el('h1',p.jina),el('h2',$('i-aina').value),el('p',p.darasa+'\n'+p.somo),el('p','ADABETH EDUCATIONAL PUBLICATIONS\nVitabu Bora, Maarifa Bora, Elimu Bora.'));
+  kava.append(el('h1',p.jina),el('h2',T($('i-aina').value,jiandae()?'Prepare for the Examination':'Test Yourself')),el('p',p.somo+'\n'+T(p.darasa,p.darasa.replace(/Kidato cha (\d)/,(m,n)=>'Form '+['One','Two','Three','Four'][n-1]).replace('Darasa la','Standard'))),el('p','ADABETH EDUCATIONAL PUBLICATIONS\n'+T('Vitabu Bora, Maarifa Bora, Elimu Bora.','Better Books, Better Knowledge, Better Education.')));
   uk('mwisho').append(el('h2',p.jina),el('p',T('Mtayarishaji','Author')+': Adabeth Sheusi\n'+T('Mchapishaji','Publisher')+': Adabeth Educational Publications\n© '+new Date().getFullYear()+' '+T('Haki zote zimehifadhiwa.','All rights reserved.')));
   uk().append(el('h2',T('Utangulizi','Introduction')),el('p',$('i-dib').value));
   uk().append(el('h2',T('Maelekezo','Instructions')),el('p',$('i-mae').value));
@@ -156,6 +156,9 @@ function jenga(){
   return !bila;
 }
 const picha={};
+const somoLa=t=>/bio/i.test(t)?'Biolojia':/phy|fizi/i.test(t)?'Fizikia':/chem|kemia/i.test(t)?'Kemia':/geo|jiog/i.test(t)?'Jiografia':'';
+/* Lebo za michoro kwa English */
+const LEBO={'Konea':'Cornea','Lenzi':'Lens','Irisi':'Iris','Sklera':'Sclera','Retina':'Retina','Neva ya optiki':'Optic nerve','Balbu':'Bulb','Betri (seli)':'Battery (cell)','Swichi (imefungwa)':'Switch (closed)','Waya wa kuunganisha':'Connecting wire','Ukuta wa seli':'Cell wall','Utando wa seli':'Cell membrane','Kiini':'Nucleus','Vakuoli':'Vacuole','Kloroplasti':'Chloroplast','Saitoplazimu':'Cytoplasm','Aota':'Aorta','Ateri ya mapafu':'Pulmonary artery','Vena kava':'Vena cava','Atiria ya kulia':'Right atrium','Atiria ya kushoto':'Left atrium','Ventrikali ya kulia':'Right ventricle','Ventrikali ya kushoto':'Left ventricle','Mvukizo':'Evaporation','Utoneshaji (mawingu)':'Condensation (clouds)','Mvua':'Rainfall','Mtiririko wa juu ya ardhi':'Surface run-off','Maji ya ardhini':'Groundwater','Bahari au ziwa':'Sea or lake','Majibu:':'Answers:','Taja sehemu zilizoonyeshwa:':'Name the labelled parts:'};
 const img=src=>{const i=el('img');i.src=src;return i;};
 const ainaYa=x=>x.aina||(x.c.length?'kuchagua':'mafupi');
 /* Kila aina ina mpangilio wake */
@@ -177,7 +180,7 @@ function kwaAina(lengo,q,fanya){
   });
 }
 function swali(x){
-  const li=el('li',x.s),a=ainaYa(x),mistari=n=>{for(let i=0;i<n;i++)li.append(el('div','','mstari'));};
+  const a=ainaYa(x),li=el('li',a==='mchoro'&&en()?'Study the diagram and name the numbered parts.':x.s),mistari=n=>{for(let i=0;i<n;i++)li.append(el('div','','mstari'));};
   if(a==='kuchagua')x.c.forEach(c=>li.append(el('div',c)));
   else if(a==='kuoanisha'){const t=el('table');x.k.forEach((k,i)=>{const tr=el('tr');tr.append(el('td',(i+1)+'. '+k),el('td',String.fromCharCode(65+i)+'. '+x.h[i]),el('td','   '));t.append(tr);});li.append(t);}
   else if(a==='mchoro'){if(picha[x.dia])li.append(img(picha[x.dia][0]));else li.append(el('p','(Mchoro haujapakiwa)'));}
@@ -188,19 +191,23 @@ function swali(x){
 let maktaba;
 const pakia=()=>maktaba||(maktaba=new Promise((ok,no)=>{if(window.MaktabaMichoro)return ok();const c=el('script');c.src='maktaba-michoro.js';c.onload=ok;c.onerror=()=>{maktaba=null;no();};document.head.append(c);}));
 async function chora(id){
-  if(picha[id])return;
+  const lugha=$('i-lugha').value;if(picha[id]&&picha[id][2]===lugha)return;
+  const P=CanvasRenderingContext2D.prototype,asili=P.fillText;
+  if(lugha==='English')P.fillText=function(t,...z){t=String(t);const m=t.match(/^(\d+\.\s+)(.*)$/);return asili.call(this,m?m[1]+(LEBO[m[2]]||m[2]):LEBO[t]||t,...z);};
+  try{
   await pakia();const d=el('div');await window.MaktabaMichoro.mtihani(id,d);
   const c=d.querySelector('canvas');
   for(let i=0;i<50&&c.width===300;i++)await new Promise(ok=>setTimeout(ok,100));
   if(c.width===300)throw 0;
   const tupu=c.toDataURL();[...d.querySelectorAll('button')].find(b=>b.textContent==='Onyesha majibu').click();
-  picha[id]=[tupu,c.toDataURL()];
+  picha[id]=[tupu,c.toDataURL(),lugha];
+  }finally{P.fillText=asili;}
 }
 async function andaaPicha(){try{for(const x of (mradi()&&mradi().maswali)||[])if(x.aina==='mchoro')await chora(x.dia);return true;}catch(e){ujumbe('Mchoro umeshindikana. Hakikisha maktaba-michoro.js imo kwenye folder ya adabeth.');return false;}}
 const mujumbe=t=>$('i-muj').textContent=t;
 $('i-pakia').onclick=async()=>{
   mujumbe('Inafungua maktaba… subiri.');
-  try{await pakia();const L=window.MaktabaMichoro,m=$('i-mchoro');m.textContent='';L.orodha().filter(x=>L.inaNamba(x.id)).forEach(x=>m.add(new Option(x.somo+': '+x.jina,x.id)));mujumbe('Michoro '+m.length+' imepatikana. Chagua mmoja, kisha gusa Ongeza mchoro.');}
+  try{await pakia();const L=window.MaktabaMichoro,m=$('i-mchoro');m.textContent='';L.orodha().filter(x=>L.inaNamba(x.id)&&x.somo===somoLa((mradi()||{}).somo||'')).forEach(x=>m.add(new Option(x.somo+': '+x.jina,x.id)));mujumbe(m.length?'Michoro '+m.length+' ya somo hili. Chagua mmoja, kisha gusa Ongeza mchoro.':'Hakuna mchoro wenye lebo kwa somo hili bado.');}
   catch(e){mujumbe('Imeshindikana: maktaba-michoro.js haipo kwenye folder ya adabeth.');}
 };
 $('i-wekam').onclick=async()=>{
