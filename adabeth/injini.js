@@ -1,3 +1,4 @@
+
 /* ADABETH: injini ya kitabu. Moduli huru; inatumia $, el, miradi, andika, M za index.html */
 (function(){
 const DIBAJI='Kitabu hiki kimeandaliwa kumsaidia mwanafunzi kufanya mazoezi na kujipima. Mzazi na mwalimu wanahimizwa kufuatilia kazi yake.';
@@ -18,6 +19,7 @@ s.innerHTML=`<h2>Andaa kitabu</h2>
 <button id="i-tunga">Tunga kwa AI (mada iliyochaguliwa)</button><button id="i-zote">Tunga mada zote</button>
 <label>Swali la mchoro (mada iliyochaguliwa juu)</label><select id="i-mchoro"></select>
 <button id="i-pakia">Fungua maktaba</button><button id="i-wekam">Ongeza mchoro</button>
+<p id="i-muj" role="status"></p>
 <div id="i-orodha"></div>
 <label>Utangulizi</label><textarea id="i-dib" rows="4"></textarea>
 <label>Maelekezo kwa mwanafunzi</label><textarea id="i-mae" rows="4"></textarea>
@@ -80,7 +82,7 @@ function orodha(){
   o.append(el('p','Maswali: '+q.length));
   q.forEach((x,i)=>{
     const d=el('div','','kitabu');
-    d.append(el('div',x.s),el('small','Jibu: '+(x.j||'halijawekwa')),el('br'));
+    d.append(el('div',(halali(x)?'':'⚠ ')+'['+ainaYa(x)+'] '+x.s),el('small','Jibu: '+(x.j||'halijawekwa')),el('br'));
     const h=el('button','Hariri'),f=el('button','Futa');
     if(x.aina==='mchoro'||x.aina==='kuoanisha')h.hidden=true;
     h.onclick=async()=>{const t=prompt('Swali | chaguo... | Jibu',[x.s,...x.c,x.j].join(' | '));if(!t)return;Object.assign(x,changanua(t));$('i-sawa').checked=false;await hifadhi();orodha();};
@@ -107,6 +109,7 @@ async function tunga(madaZote){
         const r=await seva('/tunga',{lugha:$('i-lugha').value,darasa:(p.ziada||[]).includes(mada)?mada.split(': ')[0]:p.darasa,somo:p.somo,mada:(p.ziada||[]).includes(mada)?mada.slice(mada.indexOf(': ')+2):mada,muundo,idadi,epuka:p.maswali.filter(x=>x.mada===mada).map(x=>x.k?x.k.join('; '):x.s).slice(-30)});
         const j=await r.json();if(!r.ok)throw new Error(j.error||'Hitilafu '+r.status);
         j.maswali.forEach(x=>{
+          if(!halali(Object.assign({},x,{aina:M2[muundo]})))return;
           const alama=y=>safi(y.s+y.c.join()+(y.k||[]).join());
           if(p.maswali.some(y=>alama(y)===alama(x)))return;
           p.maswali.push(Object.assign({},x,{aina:M2[muundo],mada}));jumla++;
@@ -122,7 +125,7 @@ $('i-tunga').onclick=()=>tunga(false);
 $('i-zote').onclick=()=>tunga(true);
 /* Injini ya mpangilio: Jipime = sura kwa mada; Jiandae = seti za mada mchanganyiko bila kurudia swali */
 function panga(p){
-  const q=p.maswali||[],makundi=mz(p).map(m=>({m,q:q.filter(x=>x.mada===m)}));
+  const q=(p.maswali||[]).filter(halali),makundi=mz(p).map(m=>({m,q:q.filter(x=>x.mada===m)}));
   if($('i-aina').value==='Jipime')return {sehemu:makundi.filter(g=>g.q.length).map(g=>({jina:g.m,q:g.q}))};
   const n=+$('i-n').value,k=+$('i-k').value,foleni=makundi.map(g=>[...g.q]),mchanganyiko=[];
   if(!(n>0&&k>0))return {kosa:'Andika idadi sahihi ya mitihani na maswali.'};
@@ -143,19 +146,36 @@ function jenga(){
   uk().append(el('h2',T('Maelekezo','Instructions')),el('p',$('i-mae').value));
   const y=uk('mwisho'),ol=el('ol');r.sehemu.forEach(g=>ol.append(el('li',g.jina)));ol.append(el('li',T('Majibu','Answers')));y.append(el('h2',T('Yaliyomo','Contents')),ol);
   r.sehemu.forEach(g=>{
-    const d=uk(),l=el('ol');d.append(el('h2',g.jina),l);
-    g.q.forEach(x=>l.append(swali(x)));
+    const d=uk();d.append(el('h2',g.jina));kwaAina(d,g.q,swali);
   });
   const a=uk('majibu');a.append(el('h2',T('Majibu','Answers')));
-  r.sehemu.forEach(g=>{const l=el('ol');g.q.forEach(x=>{const li=el('li',x.aina==='mchoro'?'':x.j||'(halijawekwa)');if(x.aina==='mchoro'&&picha[x.dia])li.append(img(picha[x.dia][1]));l.append(li);});a.append(el('h3',g.jina),l);});
+  r.sehemu.forEach(g=>{a.append(el('h2',g.jina));kwaAina(a,g.q,x=>{const li=el('li',x.aina==='mchoro'?'':x.j||'(halijawekwa)');if(x.aina==='mchoro'&&picha[x.dia])li.append(img(picha[x.dia][1]));return li;});});
   const bila=r.sehemu.flatMap(g=>g.q).filter(x=>!x.j).length,tupu=mz(p).filter(m=>!p.maswali.some(x=>x.mada===m)).length;
-  ujumbe('Ukaguzi: maswali bila majibu '+bila+', mada bila maswali '+tupu+'.');
+  const mabaya=p.maswali.filter(x=>!halali(x)).length;
+  ujumbe('Ukaguzi: yaliyokataliwa kwa kuvunja sheria '+mabaya+' (yana alama ⚠ kwenye orodha), maswali bila majibu '+bila+', mada bila maswali '+tupu+'.');
   return !bila;
 }
 const picha={};
 const img=src=>{const i=el('img');i.src=src;return i;};
 const ainaYa=x=>x.aina||(x.c.length?'kuchagua':'mafupi');
 /* Kila aina ina mpangilio wake */
+function halali(x){
+  const a=ainaYa(x),herufi=/^\s*\(?[A-E](\)|\.|:|\s*$)/,chaguzi=/\bA[.)]\s[\s\S]+\bB[.)]\s/;
+  if(a==='kuchagua')return x.c.length===4&&/^\s*\(?[A-D]\b/.test(x.j);
+  if(a==='mafupi')return !herufi.test(x.j)&&!chaguzi.test(x.s);
+  if(a==='maelezo')return !herufi.test(x.j)&&!chaguzi.test(x.s)&&x.j.length>=80;
+  return true;
+}
+const SEHEMU=[['kuchagua','Maswali ya kuchagua','Multiple Choice'],['kuoanisha','Kuoanisha','Matching Items'],['mafupi','Majibu mafupi','Short Answer Questions'],['maelezo','Maswali ya maelezo','Essay Questions'],['mchoro','Michoro','Diagrams']];
+/* Kila aina ina sehemu yake; namba zinaendelea, na majibu yanafuata mpangilio huo huo */
+function kwaAina(lengo,q,fanya){
+  let namba=1,h=0;
+  SEHEMU.forEach(([a,sw,e])=>{
+    const z=q.filter(x=>ainaYa(x)===a);if(!z.length)return;
+    const l=el('ol');l.start=namba;namba+=z.length;z.forEach(x=>l.append(fanya(x)));
+    lengo.append(el('h3',(en()?'Section ':'Sehemu ')+String.fromCharCode(65+h++)+': '+(en()?e:sw)),l);
+  });
+}
 function swali(x){
   const li=el('li',x.s),a=ainaYa(x),mistari=n=>{for(let i=0;i<n;i++)li.append(el('div','','mstari'));};
   if(a==='kuchagua')x.c.forEach(c=>li.append(el('div',c)));
@@ -177,13 +197,19 @@ async function chora(id){
   picha[id]=[tupu,c.toDataURL()];
 }
 async function andaaPicha(){try{for(const x of (mradi()&&mradi().maswali)||[])if(x.aina==='mchoro')await chora(x.dia);return true;}catch(e){ujumbe('Mchoro umeshindikana. Hakikisha maktaba-michoro.js imo kwenye folder ya adabeth.');return false;}}
-$('i-pakia').onclick=async()=>{try{await pakia();const m=$('i-mchoro');m.textContent='';window.MaktabaMichoro.orodha().filter(x=>window.MaktabaMichoro.inaNamba(x.id)).forEach(x=>m.add(new Option(x.somo+': '+x.jina,x.id)));ujumbe('Michoro: '+m.length);}catch(e){ujumbe('maktaba-michoro.js haipatikani.');}};
+const mujumbe=t=>$('i-muj').textContent=t;
+$('i-pakia').onclick=async()=>{
+  mujumbe('Inafungua maktaba… subiri.');
+  try{await pakia();const L=window.MaktabaMichoro,m=$('i-mchoro');m.textContent='';L.orodha().filter(x=>L.inaNamba(x.id)).forEach(x=>m.add(new Option(x.somo+': '+x.jina,x.id)));mujumbe('Michoro '+m.length+' imepatikana. Chagua mmoja, kisha gusa Ongeza mchoro.');}
+  catch(e){mujumbe('Imeshindikana: maktaba-michoro.js haipo kwenye folder ya adabeth.');}
+};
 $('i-wekam').onclick=async()=>{
-  const p=mradi(),id=$('i-mchoro').value;if(!p||!id)return ujumbe('Fungua maktaba kisha uchague mchoro.');
+  const p=mradi(),id=$('i-mchoro').value;if(!p)return mujumbe('Kwanza hifadhi mradi.');
+  if(!id)return mujumbe('Gusa Fungua maktaba kwanza.');
   p.maswali=p.maswali||[];
-  if(p.maswali.some(x=>x.dia===id))return ujumbe('Mchoro huu umeshaongezwa.');
+  if(p.maswali.some(x=>x.dia===id))return mujumbe('Mchoro huu umeshaongezwa.');
   p.maswali.push({aina:'mchoro',dia:id,s:'Chunguza mchoro kisha taja sehemu zilizoonyeshwa kwa namba: '+$('i-mchoro').selectedOptions[0].text.split(': ')[1],c:[],j:'Angalia mchoro wenye majibu',mada:$('i-mada').value});
-  await hifadhi();$('i-sawa').checked=false;orodha();
+  await hifadhi();$('i-sawa').checked=false;orodha();mujumbe('Mchoro umeongezwa kwenye kitabu.');
 };
 async function weka(){const p=mradi();if(!p)return;Object.assign(p,{aina:$('i-aina').value,lugha:$('i-lugha').value,dibaji:$('i-dib').value,maelekezo:$('i-mae').value});await hifadhi();}
 $('i-p').onchange=fungua;
@@ -200,4 +226,3 @@ $('i-pdf').onclick=async()=>{
 new MutationObserver(miradiUpya).observe($('orodha'),{childList:true});
 miradiUpya();
 })();
-
