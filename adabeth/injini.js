@@ -3,17 +3,20 @@
 const DIBAJI='Kitabu hiki kimeandaliwa kumsaidia mwanafunzi kufanya mazoezi na kujipima. Mzazi na mwalimu wanahimizwa kufuatilia kazi yake.';
 const MAELEKEZO='1. Soma kila swali kwa makini.\n2. Jibu maswali yote kwenye daftari lako.\n3. Hakiki majibu yako mwishoni mwa kitabu.';
 document.head.append(el('style',`#chapa{background:#fff;color:#000;max-width:720px;margin:auto;padding:14px;font:12pt/1.5 Georgia,serif}
-#chapa .uk{margin-bottom:28px}#chapa .kava{text-align:center;border:4px double #16243d;padding:40px 12px}
+#chapa .uk{margin-bottom:28px}#chapa h2,#chapa h3{break-after:avoid}#chapa .mstari{border-bottom:1px solid #777;height:9mm}#chapa img{display:block;max-width:100%;max-height:170mm;margin:8px auto}#chapa table{width:100%;border-collapse:collapse}#chapa td{border:1px solid #555;padding:6px;vertical-align:top}#chapa .kava{text-align:center;border:4px double #16243d;padding:40px 12px}
 #chapa li{break-inside:avoid;margin-bottom:12px}#chapa p{white-space:pre-line}#injini textarea{width:100%;font:inherit;padding:10px}
-@media print{body{background:#fff}body>header,body>main{display:none!important}#chapa{max-width:none;padding:0}#chapa .uk{break-after:page;margin:0}#chapa .uk:last-child{break-after:auto}#chapa .kava{padding-top:30mm}}`));
+@media print{body{background:#fff}body>header,body>main{display:none!important}#chapa{max-width:none;padding:0}#chapa .uk{margin:0}#chapa .mwisho{break-after:page}#chapa .majibu{break-before:page}#chapa .kava{padding-top:30mm}}`));
 const s=el('section');s.id='injini';
 s.innerHTML=`<h2>Andaa kitabu</h2>
 <label>Mradi</label><select id="i-p"></select>
 <label>Aina</label><select id="i-aina"><option>Jipime</option><option>Jiandae na Mtihani</option></select>
+<details id="i-ziada"><summary><b>Mada za madarasa mengine</b></summary><div id="i-zbox"></div></details>
 <label>Mada ya maswali unayoongeza</label><select id="i-mada"></select>
-<label>Aina ya maswali</label><select id="i-muundo"><option>Kuchagua (A-D)</option><option>Majibu mafupi</option><option>Maelezo</option></select>
+<label>Aina ya maswali</label><select id="i-muundo"><option>Kuchagua (A-D)</option><option>Majibu mafupi</option><option>Maelezo</option><option>Kuoanisha</option><option>Mchanganyiko</option></select>
 <label>Maswali kwa kila mada</label><select id="i-idadi"><option>10</option><option>20</option><option>30</option></select>
 <button id="i-tunga">Tunga kwa AI (mada iliyochaguliwa)</button><button id="i-zote">Tunga mada zote</button>
+<label>Swali la mchoro (mada iliyochaguliwa juu)</label><select id="i-mchoro"></select>
+<button id="i-pakia">Fungua maktaba</button><button id="i-wekam">Ongeza mchoro</button>
 <div id="i-orodha"></div>
 <label>Utangulizi</label><textarea id="i-dib" rows="4"></textarea>
 <label>Maelekezo kwa mwanafunzi</label><textarea id="i-mae" rows="4"></textarea>
@@ -37,10 +40,29 @@ function miradiUpya(){
 }
 function fungua(){
   const p=mradi();chapa.textContent='';$('i-sawa').checked=false;
-  $('i-mada').textContent='';(p?p.mada:[]).forEach(m=>$('i-mada').add(new Option(m,m)));
-  $('i-aina').value=(p&&p.aina)||'Jipime';
+    $('i-aina').value=(p&&p.aina)||'Jipime';
   $('i-dib').value=(p&&p.dibaji)||DIBAJI;$('i-mae').value=(p&&p.maelekezo)||MAELEKEZO;
-  $('i-seti').hidden=$('i-aina').value==='Jipime';orodha();
+  $('i-seti').hidden=$('i-aina').value==='Jipime';madaUpya();orodha();
+}
+const jiandae=()=>$('i-aina').value!=='Jipime';
+/* Jiandae na Mtihani: mada za madarasa yaliyotangulia huongezwa (ufunguo "Darasa: mada") */
+const mz=p=>[...p.mada,...(jiandae()?(p.ziada||[]).filter(z=>!z.startsWith(p.darasa+': ')):[])];
+const namba=g=>+g.replace(/\D/g,''),kundi=g=>g.split(' ')[0];
+function orodhaMadaUI(){const p=mradi(),sel=$('i-mada'),z=sel.value;sel.textContent='';(p?mz(p):[]).forEach(m=>sel.add(new Option(m,m)));if(p&&mz(p).includes(z))sel.value=z;}
+function madaUpya(){
+  const p=mradi(),box=$('i-zbox');box.textContent='';$('i-ziada').hidden=!p||!jiandae();orodhaMadaUI();
+  if(!p||!jiandae())return;
+  Object.keys(M).filter(g=>kundi(g)===kundi(p.darasa)&&namba(g)<namba(p.darasa)).sort((a,b)=>namba(a)-namba(b)).forEach(g=>{
+    const k=((M[g]||{})[p.somo]||{}).k||[];if(!k.length)return;
+    const f=el('fieldset');f.append(el('legend',g));
+    k.forEach(u=>(u.m||[]).forEach(m=>{
+      const key=g+': '+m.n+' '+m.j,l=el('label','','c'),c=el('input');c.type='checkbox';c.checked=(p.ziada||[]).includes(key);
+      c.onchange=async()=>{p.ziada=(p.ziada||[]).filter(x=>x!==key);if(c.checked)p.ziada.push(key);await hifadhi();orodhaMadaUI();};
+      l.append(c,el('span',m.n+' '+m.j));f.append(l);
+    }));
+    box.append(f);
+  });
+  if(!box.children.length)box.append(el('p','Hakuna mada za somo hili kwenye madarasa ya nyuma.'));
 }
 function orodha(){
   const o=$('i-orodha'),p=mradi();o.textContent='';
@@ -50,6 +72,7 @@ function orodha(){
     const d=el('div','','kitabu');
     d.append(el('div',x.s),el('small','Jibu: '+(x.j||'halijawekwa')),el('br'));
     const h=el('button','Hariri'),f=el('button','Futa');
+    if(x.aina==='mchoro'||x.aina==='kuoanisha')h.hidden=true;
     h.onclick=async()=>{const t=prompt('Swali | chaguo... | Jibu',[x.s,...x.c,x.j].join(' | '));if(!t)return;Object.assign(x,changanua(t));$('i-sawa').checked=false;await hifadhi();orodha();};
     f.onclick=async()=>{if(!confirm('Futa swali hili?'))return;p.maswali.splice(i,1);await hifadhi();orodha();};
     d.append(h,f);o.append(d);
@@ -62,18 +85,21 @@ function changanua(mstari){
 /* Injini ya utunzi: AI kupitia adabeth-seva, mafungu ya maswali 10 */
 async function tunga(madaZote){
   const p=mradi();if(!p)return ujumbe('Kwanza hifadhi mradi hapo juu.');
-  const orodhaMada=madaZote?p.mada:[$('i-mada').value],lengo=+$('i-idadi').value,vitufe=[$('i-tunga'),$('i-zote')];
+  const orodhaMada=madaZote?mz(p):[$('i-mada').value],lengo=+$('i-idadi').value,vitufe=[$('i-tunga'),$('i-zote')];
   p.maswali=p.maswali||[];vitufe.forEach(v=>v.disabled=true);
   let jumla=0;
   try{
+    const M2={'Kuchagua (A-D)':'kuchagua','Majibu mafupi':'mafupi','Maelezo':'maelezo','Kuoanisha':'kuoanisha'},chaguo=$('i-muundo').value;
+    const mpango=chaguo==='Mchanganyiko'?[['Kuchagua (A-D)',5],['Majibu mafupi',3],['Maelezo',1],['Kuoanisha',1]]:[[chaguo,chaguo==='Kuoanisha'?2:10]];
     for(const mada of orodhaMada){
-      for(let fungu=0;fungu<lengo/10;fungu++){
-        ujumbe('AI inatunga: '+mada+' (yameongezwa '+jumla+')');
-        const r=await seva('/tunga',{darasa:p.darasa,somo:p.somo,mada,muundo:$('i-muundo').value,idadi:10,epuka:p.maswali.filter(x=>x.mada===mada).map(x=>x.s).slice(-30)});
+      for(let fungu=0;fungu<lengo/10;fungu++)for(const [muundo,idadi] of mpango){
+        ujumbe('AI inatunga '+muundo+': '+mada+' (yameongezwa '+jumla+')');
+        const r=await seva('/tunga',{darasa:(p.ziada||[]).includes(mada)?mada.split(': ')[0]:p.darasa,somo:p.somo,mada:(p.ziada||[]).includes(mada)?mada.slice(mada.indexOf(': ')+2):mada,muundo,idadi,epuka:p.maswali.filter(x=>x.mada===mada).map(x=>x.k?x.k.join('; '):x.s).slice(-30)});
         const j=await r.json();if(!r.ok)throw new Error(j.error||'Hitilafu '+r.status);
         j.maswali.forEach(x=>{
-          if(p.maswali.some(y=>safi(y.s+y.c.join())===safi(x.s+x.c.join())))return;
-          p.maswali.push({s:x.s,c:x.c,j:x.j,mada});jumla++;
+          const alama=y=>safi(y.s+y.c.join()+(y.k||[]).join());
+          if(p.maswali.some(y=>alama(y)===alama(x)))return;
+          p.maswali.push(Object.assign({},x,{aina:M2[muundo],mada}));jumla++;
         });
         await hifadhi();$('i-sawa').checked=false;orodha();
       }
@@ -86,7 +112,7 @@ $('i-tunga').onclick=()=>tunga(false);
 $('i-zote').onclick=()=>tunga(true);
 /* Injini ya mpangilio: Jipime = sura kwa mada; Jiandae = seti za mada mchanganyiko bila kurudia swali */
 function panga(p){
-  const q=p.maswali||[],makundi=p.mada.map(m=>({m,q:q.filter(x=>x.mada===m)}));
+  const q=p.maswali||[],makundi=mz(p).map(m=>({m,q:q.filter(x=>x.mada===m)}));
   if($('i-aina').value==='Jipime')return {sehemu:makundi.filter(g=>g.q.length).map(g=>({jina:g.m,q:g.q}))};
   const n=+$('i-n').value,k=+$('i-k').value,foleni=makundi.map(g=>[...g.q]),mchanganyiko=[];
   if(!(n>0&&k>0))return {kosa:'Andika idadi sahihi ya mitihani na maswali.'};
@@ -99,28 +125,61 @@ function jenga(){
   if(!p||!(p.maswali||[]).length){ujumbe('Hakuna maswali bado.');return false;}
   const r=panga(p);if(r.kosa){ujumbe(r.kosa);return false;}
   const uk=(c)=>{const d=el('div','',c?'uk '+c:'uk');chapa.append(d);return d;};
-  const kava=uk('kava');
+  const kava=uk('kava mwisho');
   kava.append(el('h1',p.jina),el('h2',$('i-aina').value),el('p',p.darasa+'\n'+p.somo),el('p','ADABETH EDUCATIONAL PUBLICATIONS\nVitabu Bora, Maarifa Bora, Elimu Bora.'));
-  uk().append(el('h2',p.jina),el('p','Mtayarishaji: Adabeth Sheusi\nMchapishaji: Adabeth Educational Publications\n© '+new Date().getFullYear()+' Haki zote zimehifadhiwa.'));
+  uk('mwisho').append(el('h2',p.jina),el('p','Mtayarishaji: Adabeth Sheusi\nMchapishaji: Adabeth Educational Publications\n© '+new Date().getFullYear()+' Haki zote zimehifadhiwa.'));
   uk().append(el('h2','Utangulizi'),el('p',$('i-dib').value));
   uk().append(el('h2','Maelekezo'),el('p',$('i-mae').value));
-  const y=uk(),ol=el('ol');r.sehemu.forEach(g=>ol.append(el('li',g.jina)));ol.append(el('li','Majibu'));y.append(el('h2','Yaliyomo'),ol);
+  const y=uk('mwisho'),ol=el('ol');r.sehemu.forEach(g=>ol.append(el('li',g.jina)));ol.append(el('li','Majibu'));y.append(el('h2','Yaliyomo'),ol);
   r.sehemu.forEach(g=>{
     const d=uk(),l=el('ol');d.append(el('h2',g.jina),l);
-    g.q.forEach(x=>{const li=el('li',x.s);x.c.forEach(c=>li.append(el('div',c)));l.append(li);});
+    g.q.forEach(x=>l.append(swali(x)));
   });
-  const a=uk();a.append(el('h2','Majibu'));
-  r.sehemu.forEach(g=>{const l=el('ol');g.q.forEach(x=>l.append(el('li',x.j||'(halijawekwa)')));a.append(el('h3',g.jina),l);});
-  const bila=r.sehemu.flatMap(g=>g.q).filter(x=>!x.j).length,tupu=p.mada.filter(m=>!p.maswali.some(x=>x.mada===m)).length;
+  const a=uk('majibu');a.append(el('h2','Majibu'));
+  r.sehemu.forEach(g=>{const l=el('ol');g.q.forEach(x=>{const li=el('li',x.aina==='mchoro'?'':x.j||'(halijawekwa)');if(x.aina==='mchoro'&&picha[x.dia])li.append(img(picha[x.dia][1]));l.append(li);});a.append(el('h3',g.jina),l);});
+  const bila=r.sehemu.flatMap(g=>g.q).filter(x=>!x.j).length,tupu=mz(p).filter(m=>!p.maswali.some(x=>x.mada===m)).length;
   ujumbe('Ukaguzi: maswali bila majibu '+bila+', mada bila maswali '+tupu+'.');
   return !bila;
 }
+const picha={};
+const img=src=>{const i=el('img');i.src=src;return i;};
+const ainaYa=x=>x.aina||(x.c.length?'kuchagua':'mafupi');
+/* Kila aina ina mpangilio wake */
+function swali(x){
+  const li=el('li',x.s),a=ainaYa(x),mistari=n=>{for(let i=0;i<n;i++)li.append(el('div','','mstari'));};
+  if(a==='kuchagua')x.c.forEach(c=>li.append(el('div',c)));
+  else if(a==='kuoanisha'){const t=el('table');x.k.forEach((k,i)=>{const tr=el('tr');tr.append(el('td',(i+1)+'. '+k),el('td',String.fromCharCode(65+i)+'. '+x.h[i]),el('td','   '));t.append(tr);});li.append(t);}
+  else if(a==='mchoro'){if(picha[x.dia])li.append(img(picha[x.dia][0]));else li.append(el('p','(Mchoro haujapakiwa)'));}
+  else mistari(a==='maelezo'?10:2);
+  return li;
+}
+/* Michoro: maktaba ya app (maktaba-michoro.js), inapakiwa inapohitajika tu */
+let maktaba;
+const pakia=()=>maktaba||(maktaba=new Promise((ok,no)=>{if(window.MaktabaMichoro)return ok();const c=el('script');c.src='maktaba-michoro.js';c.onload=ok;c.onerror=()=>{maktaba=null;no();};document.head.append(c);}));
+async function chora(id){
+  if(picha[id])return;
+  await pakia();const d=el('div');await window.MaktabaMichoro.mtihani(id,d);
+  const c=d.querySelector('canvas');
+  for(let i=0;i<50&&c.width===300;i++)await new Promise(ok=>setTimeout(ok,100));
+  if(c.width===300)throw 0;
+  const tupu=c.toDataURL();[...d.querySelectorAll('button')].find(b=>b.textContent==='Onyesha majibu').click();
+  picha[id]=[tupu,c.toDataURL()];
+}
+async function andaaPicha(){try{for(const x of (mradi()&&mradi().maswali)||[])if(x.aina==='mchoro')await chora(x.dia);return true;}catch(e){ujumbe('Mchoro umeshindikana. Hakikisha maktaba-michoro.js imo kwenye folder ya adabeth.');return false;}}
+$('i-pakia').onclick=async()=>{try{await pakia();const m=$('i-mchoro');m.textContent='';window.MaktabaMichoro.orodha().filter(x=>window.MaktabaMichoro.inaNamba(x.id)).forEach(x=>m.add(new Option(x.somo+': '+x.jina,x.id)));ujumbe('Michoro: '+m.length);}catch(e){ujumbe('maktaba-michoro.js haipatikani.');}};
+$('i-wekam').onclick=async()=>{
+  const p=mradi(),id=$('i-mchoro').value;if(!p||!id)return ujumbe('Fungua maktaba kisha uchague mchoro.');
+  p.maswali=p.maswali||[];
+  if(p.maswali.some(x=>x.dia===id))return ujumbe('Mchoro huu umeshaongezwa.');
+  p.maswali.push({aina:'mchoro',dia:id,s:'Chunguza mchoro kisha taja sehemu zilizoonyeshwa kwa namba: '+$('i-mchoro').selectedOptions[0].text.split(': ')[1],c:[],j:'Angalia mchoro wenye majibu',mada:$('i-mada').value});
+  await hifadhi();$('i-sawa').checked=false;orodha();
+};
 async function weka(){const p=mradi();if(!p)return;Object.assign(p,{aina:$('i-aina').value,dibaji:$('i-dib').value,maelekezo:$('i-mae').value});await hifadhi();}
 $('i-p').onchange=fungua;
-$('i-aina').onchange=()=>{$('i-seti').hidden=$('i-aina').value==='Jipime';chapa.textContent='';};
-$('i-ona').onclick=async()=>{await weka();jenga();chapa.scrollIntoView();};
+$('i-aina').onchange=()=>{$('i-seti').hidden=!jiandae();chapa.textContent='';madaUpya();};
+$('i-ona').onclick=async()=>{await weka();if(await andaaPicha())jenga();chapa.scrollIntoView();};
 $('i-pdf').onclick=async()=>{
-  await weka();if(!jenga())return ujumbe('Haijakamilika: hakikisha maswali yapo na yote yana majibu. '+$('i-uj').textContent);
+  await weka();if(!await andaaPicha())return;if(!jenga())return ujumbe('Haijakamilika: hakikisha maswali yapo na yote yana majibu. '+$('i-uj').textContent);
   if(!$('i-sawa').checked)return ujumbe('Weka alama ya "Nimehakiki" kwanza.');
   const ukubwa=mradi().ukubwa;let st=$('i-page');if(!st){st=el('style');st.id='i-page';document.head.append(st);}
   st.textContent='@page{size:'+ukubwa+';margin:14mm;@bottom-center{content:counter(page)}}';
@@ -129,3 +188,4 @@ $('i-pdf').onclick=async()=>{
 new MutationObserver(miradiUpya).observe($('orodha'),{childList:true});
 miradiUpya();
 })();
+
