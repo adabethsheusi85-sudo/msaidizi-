@@ -12,6 +12,7 @@ s.innerHTML=`<h2>Andaa kitabu</h2>
 <label>Aina</label><select id="i-aina"><option>Jipime</option><option>Jiandae na Mtihani</option></select>
 <details id="i-ziada"><summary><b>Mada za madarasa mengine</b></summary><div id="i-zbox"></div></details>
 <label>Mada ya maswali unayoongeza</label><select id="i-mada"></select>
+<label>Lugha</label><select id="i-lugha"><option>Kiswahili</option><option>English</option></select>
 <label>Aina ya maswali</label><select id="i-muundo"><option>Kuchagua (A-D)</option><option>Majibu mafupi</option><option>Maelezo</option><option>Kuoanisha</option><option>Mchanganyiko</option></select>
 <label>Maswali kwa kila mada</label><select id="i-idadi"><option>10</option><option>20</option><option>30</option></select>
 <button id="i-tunga">Tunga kwa AI (mada iliyochaguliwa)</button><button id="i-zote">Tunga mada zote</button>
@@ -38,10 +39,19 @@ function miradiUpya(){
   if(miradi.some(p=>String(p.id)===zamani))sel.value=zamani;
   fungua();
 }
+const DIB_EN='This book is designed to help students practise and assess their understanding. Parents and teachers are encouraged to follow their progress.';
+const MAE_EN='1. Read each question carefully.\n2. Answer all questions.\n3. Check your answers at the end of the book.';
+/* Sekondari: English, isipokuwa masomo yanayofundishwa kwa Kiswahili */
+const lughaYa=p=>/english|kiingereza/i.test(p.somo)?'English':/kiswahili/i.test(p.somo)?'Kiswahili':p.lugha||(p.darasa.startsWith('Kidato')&&!/historia ya tanzania/i.test(p.somo)?'English':'Kiswahili');
+const en=()=>$('i-lugha').value==='English';
+function jazaMaelezo(){
+  const p=mradi()||{},chagua=(z,sw,e)=>!z||z===sw||z===e?(en()?e:sw):z;
+  $('i-dib').value=chagua(p.dibaji,DIBAJI,DIB_EN);$('i-mae').value=chagua(p.maelekezo,MAELEKEZO,MAE_EN);
+}
 function fungua(){
   const p=mradi();chapa.textContent='';$('i-sawa').checked=false;
     $('i-aina').value=(p&&p.aina)||'Jipime';
-  $('i-dib').value=(p&&p.dibaji)||DIBAJI;$('i-mae').value=(p&&p.maelekezo)||MAELEKEZO;
+  $('i-lugha').value=p?lughaYa(p):'Kiswahili';$('i-lugha').disabled=!!p&&/english|kiingereza|kiswahili/i.test(p.somo);jazaMaelezo();
   $('i-seti').hidden=$('i-aina').value==='Jipime';madaUpya();orodha();
 }
 const jiandae=()=>$('i-aina').value!=='Jipime';
@@ -94,7 +104,7 @@ async function tunga(madaZote){
     for(const mada of orodhaMada){
       for(let fungu=0;fungu<lengo/10;fungu++)for(const [muundo,idadi] of mpango){
         ujumbe('AI inatunga '+muundo+': '+mada+' (yameongezwa '+jumla+')');
-        const r=await seva('/tunga',{darasa:(p.ziada||[]).includes(mada)?mada.split(': ')[0]:p.darasa,somo:p.somo,mada:(p.ziada||[]).includes(mada)?mada.slice(mada.indexOf(': ')+2):mada,muundo,idadi,epuka:p.maswali.filter(x=>x.mada===mada).map(x=>x.k?x.k.join('; '):x.s).slice(-30)});
+        const r=await seva('/tunga',{lugha:$('i-lugha').value,darasa:(p.ziada||[]).includes(mada)?mada.split(': ')[0]:p.darasa,somo:p.somo,mada:(p.ziada||[]).includes(mada)?mada.slice(mada.indexOf(': ')+2):mada,muundo,idadi,epuka:p.maswali.filter(x=>x.mada===mada).map(x=>x.k?x.k.join('; '):x.s).slice(-30)});
         const j=await r.json();if(!r.ok)throw new Error(j.error||'Hitilafu '+r.status);
         j.maswali.forEach(x=>{
           const alama=y=>safi(y.s+y.c.join()+(y.k||[]).join());
@@ -118,24 +128,25 @@ function panga(p){
   if(!(n>0&&k>0))return {kosa:'Andika idadi sahihi ya mitihani na maswali.'};
   while(foleni.some(f=>f.length))foleni.forEach(f=>{if(f.length)mchanganyiko.push(f.shift());});
   if(mchanganyiko.length<n*k)return {kosa:'Yanahitajika maswali '+n*k+', yapo '+mchanganyiko.length+'.'};
-  return {sehemu:Array.from({length:n},(_,i)=>({jina:'Mtihani wa '+(i+1),q:mchanganyiko.slice(i*k,(i+1)*k)}))};
+  return {sehemu:Array.from({length:n},(_,i)=>({jina:(en()?'Examination ':'Mtihani wa ')+(i+1),q:mchanganyiko.slice(i*k,(i+1)*k)}))};
 }
 function jenga(){
   const p=mradi();chapa.textContent='';
   if(!p||!(p.maswali||[]).length){ujumbe('Hakuna maswali bado.');return false;}
   const r=panga(p);if(r.kosa){ujumbe(r.kosa);return false;}
+  const T=(sw,e)=>en()?e:sw;
   const uk=(c)=>{const d=el('div','',c?'uk '+c:'uk');chapa.append(d);return d;};
   const kava=uk('kava mwisho');
   kava.append(el('h1',p.jina),el('h2',$('i-aina').value),el('p',p.darasa+'\n'+p.somo),el('p','ADABETH EDUCATIONAL PUBLICATIONS\nVitabu Bora, Maarifa Bora, Elimu Bora.'));
-  uk('mwisho').append(el('h2',p.jina),el('p','Mtayarishaji: Adabeth Sheusi\nMchapishaji: Adabeth Educational Publications\n© '+new Date().getFullYear()+' Haki zote zimehifadhiwa.'));
-  uk().append(el('h2','Utangulizi'),el('p',$('i-dib').value));
-  uk().append(el('h2','Maelekezo'),el('p',$('i-mae').value));
-  const y=uk('mwisho'),ol=el('ol');r.sehemu.forEach(g=>ol.append(el('li',g.jina)));ol.append(el('li','Majibu'));y.append(el('h2','Yaliyomo'),ol);
+  uk('mwisho').append(el('h2',p.jina),el('p',T('Mtayarishaji','Author')+': Adabeth Sheusi\n'+T('Mchapishaji','Publisher')+': Adabeth Educational Publications\n© '+new Date().getFullYear()+' '+T('Haki zote zimehifadhiwa.','All rights reserved.')));
+  uk().append(el('h2',T('Utangulizi','Introduction')),el('p',$('i-dib').value));
+  uk().append(el('h2',T('Maelekezo','Instructions')),el('p',$('i-mae').value));
+  const y=uk('mwisho'),ol=el('ol');r.sehemu.forEach(g=>ol.append(el('li',g.jina)));ol.append(el('li',T('Majibu','Answers')));y.append(el('h2',T('Yaliyomo','Contents')),ol);
   r.sehemu.forEach(g=>{
     const d=uk(),l=el('ol');d.append(el('h2',g.jina),l);
     g.q.forEach(x=>l.append(swali(x)));
   });
-  const a=uk('majibu');a.append(el('h2','Majibu'));
+  const a=uk('majibu');a.append(el('h2',T('Majibu','Answers')));
   r.sehemu.forEach(g=>{const l=el('ol');g.q.forEach(x=>{const li=el('li',x.aina==='mchoro'?'':x.j||'(halijawekwa)');if(x.aina==='mchoro'&&picha[x.dia])li.append(img(picha[x.dia][1]));l.append(li);});a.append(el('h3',g.jina),l);});
   const bila=r.sehemu.flatMap(g=>g.q).filter(x=>!x.j).length,tupu=mz(p).filter(m=>!p.maswali.some(x=>x.mada===m)).length;
   ujumbe('Ukaguzi: maswali bila majibu '+bila+', mada bila maswali '+tupu+'.');
@@ -174,8 +185,9 @@ $('i-wekam').onclick=async()=>{
   p.maswali.push({aina:'mchoro',dia:id,s:'Chunguza mchoro kisha taja sehemu zilizoonyeshwa kwa namba: '+$('i-mchoro').selectedOptions[0].text.split(': ')[1],c:[],j:'Angalia mchoro wenye majibu',mada:$('i-mada').value});
   await hifadhi();$('i-sawa').checked=false;orodha();
 };
-async function weka(){const p=mradi();if(!p)return;Object.assign(p,{aina:$('i-aina').value,dibaji:$('i-dib').value,maelekezo:$('i-mae').value});await hifadhi();}
+async function weka(){const p=mradi();if(!p)return;Object.assign(p,{aina:$('i-aina').value,lugha:$('i-lugha').value,dibaji:$('i-dib').value,maelekezo:$('i-mae').value});await hifadhi();}
 $('i-p').onchange=fungua;
+$('i-lugha').onchange=async()=>{const p=mradi();if(!p)return;p.lugha=$('i-lugha').value;jazaMaelezo();chapa.textContent='';await hifadhi();if((p.maswali||[]).length)ujumbe('Maswali yaliyokwisha tungwa hayatafsiriwi. Yafute, kisha utunge upya kwa lugha hii.');};
 $('i-aina').onchange=()=>{$('i-seti').hidden=!jiandae();chapa.textContent='';madaUpya();};
 $('i-ona').onclick=async()=>{await weka();if(await andaaPicha())jenga();chapa.scrollIntoView();};
 $('i-pdf').onclick=async()=>{
