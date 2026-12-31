@@ -1,4 +1,5 @@
 
+
 <!DOCTYPE html>
 <html lang="sw" translate="no">
 <head>
@@ -4978,10 +4979,18 @@ function renderExamHeaderHtml(h){
   out += '</div>';
   return out;
 }
+/* Msingi: ondoa vichwa vya ofisi/baraza vilivyotoka kwenye mitihani ya mfano */
+function mtSafishaKichwa(exam){
+  const h = exam && exam.header;
+  if(!h || !Array.isArray(h.lines)) return;
+  try{ if(currentNgazi === 'sekondari') return; }catch(e){}
+  h.lines = h.lines.filter(l => !/TAMISEMI|OFISI YA (WAZIRI|RAIS)|HALMASHAURI|TAWALA ZA MIKOA|BARAZA LA MITIHANI|NATIONAL EXAMINATIONS|PRESIDENT.?S OFFICE|DISTRICT COUNCIL|MUNICIPAL COUNCIL|JAMHURI YA MUUNGANO|UNITED REPUBLIC/i.test(String(l)));
+}
 function renderExamEditor(){
   const output = document.getElementById('mt_output');
   if(!examData || !examData.sections){ output.innerHTML = '<p class="placeholder">Hitilafu ya kuonyesha mtihani.</p>'; return; }
 
+  mtSafishaKichwa(examData);
   let html = renderExamHeaderHtml(examData.header);
   html += `<h2 class="exam-title">${escapeHtml(examData.examTitle||"")}</h2>`;
   examData.sections.forEach((sec, si) => {
@@ -13973,8 +13982,7 @@ var n=0,iv=setInterval(function(){
   };
 })();
 </script>
-<script src="studio.js"></script><script src="exam-quality.js?v=5"></script><script src="michoro-mtihani.js?v=9"></script><script src="adabeth/mlango.js" defer></script>
+<script src="studio.js"></script><script src="exam-quality.js?v=5"></script><script src="michoro-mtihani.js?v=10"></script>
 </body>
 </html>
-
 
