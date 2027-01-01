@@ -1,3 +1,4 @@
+
 /* michoro-mtihani.js (majaribio): mada ikilingana, swali la mwisho linakuwa la mchoro; mchoro unakaa chini ya swali. Bila AI. */
 (function(){
 'use strict';
@@ -450,7 +451,7 @@ async function weka(exam, topics, subject){
   return true;
 }
 function ujumbe(box, t){ var d = document.createElement('div'); d.className = 'mt-warn'; d.textContent = t; box.prepend(d); }
-window.MichoroMitihani = { D: D, EN: EN }; unganisha(){
+function unganisha(){
 var prev = window.generateMitihani;
 if (typeof prev !== 'function') return;
 window.generateMitihani = async function(){
