@@ -1,4 +1,5 @@
 
+
 /* ADABETH: injini ya kitabu. Moduli huru; inatumia $, el, miradi, andika, M za index.html */
 (function(){
 const DIBAJI='Kitabu hiki kimeandaliwa kumsaidia mwanafunzi kufanya mazoezi na kujipima. Mzazi na mwalimu wanahimizwa kufuatilia kazi yake.';
@@ -188,35 +189,58 @@ function swali(x){
 /* Michoro: maktaba ya app (maktaba-michoro.js), inapakiwa inapohitajika tu */
 let maktaba;
 const script=src=>new Promise((ok,no)=>{const c=el('script');c.src=src;c.onload=ok;c.onerror=()=>{c.remove();no(new Error(src));};document.head.append(c);});
-/* picha: maktaba-michoro.js; lebo: michoro-mtihani.js; English: tafsiri-michoro.js */
-const tafsiriTayari=async()=>{if(!window.TafsiriMichoro)await script('../tafsiri-michoro.js?v=1');};
-const swaliLaMchoro=x=>{
-  const sw=x.s.slice(x.s.indexOf(': ')+2);
-  return en()&&window.TafsiriMichoro?'Study the diagram and name the numbered parts: '+window.TafsiriMichoro.jina(x.dia,sw,'English'):x.s;
+/* picha: maktaba-michoro.js; lebo za Kiswahili na English: michoro-mtihani.js (D na EN) */
+const lebaTayari=async()=>{
+  if(!window.MichoroMitihani)await script('../michoro-mtihani.js?v=12');
+  if(!window.MichoroMitihani)throw new Error('ongeza mstari wa window.MichoroMitihani kwenye michoro-mtihani.js');
 };
 const pakia=()=>maktaba||(maktaba=(async()=>{
   if(!window.MaktabaMichoro)await script('maktaba-michoro.js');
-  if(!window.MichoroMitihani)await script('../michoro-mtihani.js?v=11');
-  if(!window.MichoroMitihani)throw new Error('michoro-mtihani.js ni la zamani');
-  await tafsiriTayari();
+  await lebaTayari();
 })().catch(e=>{maktaba=null;throw e;}));
+const enYa=id=>{const M2=window.MichoroMitihani,e=M2&&M2.EN[id];return e&&e.p.length===M2.D[id].p.length?e:null;};
+const jinaLa=(id,sw)=>{const e=en()&&enYa(id);return e?e.neno.charAt(0).toUpperCase()+e.neno.slice(1):sw;};
+const swaliLaMchoro=x=>en()&&enYa(x.dia)?'Study the diagram and name the numbered parts: '+jinaLa(x.dia):x.s;
 async function chora(id){
   if(picha[id])return;
-  await pakia();picha[id]=await window.MichoroMitihani.chora(id);
+  await pakia();
+  const L=window.MaktabaMichoro,m=await(L.pakia?L.pakia(id):L.pata(id)),img0=new Image();
+  await new Promise((ok,no)=>{img0.onload=ok;img0.onerror=no;img0.src=m.src;});
+  const s=1000/Math.max(m.upana,m.urefu),W=m.upana*s,H=m.urefu*s,P=110,R=24,G=56;
+  const z=window.MichoroMitihani.D[id].p.map((a,i)=>({a,i})).sort((x,y)=>x.a[1]-y.a[1]||x.a[0]-y.a[0]);
+  z.forEach((o,n)=>o.n=n+1);
+  const pande=[z.filter(o=>o.a[0]<.5),z.filter(o=>o.a[0]>=.5)],juu=Math.max(H,Math.max(pande[0].length,pande[1].length)*G);
+  pande.forEach(q=>{
+    let chini=R;q.forEach(o=>{o.y=Math.max(o.a[1]*H,chini);chini=o.y+G;});
+    let dari=juu-R;for(let i=q.length-1;i>=0;i--){q[i].y=Math.min(q[i].y,dari);dari=q[i].y-G;}
+  });
+  const c=document.createElement('canvas');c.width=Math.round(W+2*P);c.height=Math.round(juu);
+  const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img0,P,0,W,H);
+  pande.forEach((q,kulia)=>q.forEach(o=>{
+    const px=P+o.a[0]*W,py=o.a[1]*H,lx=kulia?c.width-R-4:R+4;
+    x.strokeStyle=x.fillStyle='#000';x.lineWidth=2;x.beginPath();x.moveTo(lx,o.y);x.lineTo(px,py);x.stroke();
+    x.beginPath();x.arc(px,py,5,0,7);x.fill();
+    x.fillStyle='#fff';x.beginPath();x.arc(lx,o.y,R,0,7);x.fill();x.stroke();
+    x.fillStyle='#000';x.font='bold 26px Arial';x.textAlign='center';x.textBaseline='middle';x.fillText(o.n,lx,o.y);
+  }));
+  picha[id]={src:c.toDataURL('image/png'),mpangilio:z.map(o=>o.i)};
 }
 /* mistari ya kujibia au majibu, kwa namba zilizo kwenye mchoro */
 function chiniYaMchoro(li,id,majibu){
   const d=picha[id];if(!d)return li.append(el('p','(Mchoro haujapakiwa)'));
   li.append(img(d.src));
-  d.majibu.forEach((t,i)=>li.append(el('div',(i+1)+'. '+(majibu?window.TafsiriMichoro.lebo(id,t,$('i-lugha').value):''),majibu?'':'mstari')));
+  const e=en()&&enYa(id),D=window.MichoroMitihani.D[id];
+  d.mpangilio.forEach((i,n)=>li.append(el('div',(n+1)+'. '+(majibu?(e?e.p[i]:D.p[i][2]):''),majibu?'':'mstari')));
 }
 async function andaaPicha(){try{for(const x of (mradi()&&mradi().maswali)||[])if(x.aina==='mchoro')await chora(x.dia);return true;}catch(e){ujumbe('Mchoro umeshindikana. Hakikisha maktaba-michoro.js imo kwenye folder ya adabeth na michoro-mtihani.js iko folder kuu.');return false;}}
 const mujumbe=t=>$('i-muj').textContent=t;
 /* Mchoro unaitwa kwa somo lake tu */
 function jazaMichoro(){
-  const L=window.MaktabaMichoro,A=window.MichoroMitihani,m=$('i-mchoro'),zamani=m.value,lugha=$('i-lugha').value;
-  const masomo=somoLa((mradi()||{}).somo||''),lebo=new Set(A.orodha());m.textContent='';
-  L.orodha().filter(x=>lebo.has(x.id)&&masomo.includes(x.somo)).forEach(x=>m.add(new Option(window.TafsiriMichoro.jina(x.id,x.jina,lugha),x.id)));
+  const L=window.MaktabaMichoro,D=window.MichoroMitihani.D,m=$('i-mchoro'),zamani=m.value;
+  const somo=(mradi()||{}).somo||'',masomo=somoLa(somo),sayansi=masomo.length>1;
+  m.textContent='';
+  L.orodha().filter(x=>D[x.id]&&D[x.id].p&&(!en()||enYa(x.id))&&(masomo.includes(x.somo)||sayansi&&/^(mzunguko_wa_maji|udongo_tabaka|mfumo_jua|kupatwa|kipima_mvua)$/.test(x.id)))
+    .forEach(x=>m.add(new Option(jinaLa(x.id,x.jina),x.id)));
   if([...m.options].some(o=>o.value===zamani))m.value=zamani;
   mujumbe(m.length?'Michoro '+m.length+' ya somo hili. Chagua mmoja, kisha gusa Ongeza mchoro.':'Hakuna mchoro wenye lebo kwa somo hili.');
 }
@@ -255,6 +279,5 @@ $('i-pdf').onclick=async()=>{
 };
 new MutationObserver(miradiUpya).observe($('orodha'),{childList:true});
 miradiUpya();
-tafsiriTayari().then(orodha).catch(()=>{});
+lebaTayari().then(orodha).catch(()=>{});
 })();
-
