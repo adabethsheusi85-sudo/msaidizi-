@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="sw" translate="no" class="notranslate"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="google" content="notranslate"><title>Adabeth Ukaguzi</title>
+<style>
+body{font-family:system-ui,Arial;margin:0;padding:12px;background:#f3f3f3;color:#111}
+.k{background:#fff;border-radius:8px;padding:10px;margin:8px 0}
+.e{border-left:6px solid;cursor:pointer}.MAKUBWA{border-color:#c62828}.KATI{border-color:#ef6c00}.MADOGO{border-color:#f9a825}
+#u{position:relative;background:#fff}canvas{width:100%;display:block}
+.a{position:absolute;opacity:.3;pointer-events:none}.a.MAKUBWA{background:#c62828}.a.KATI{background:#ef6c00}.a.MADOGO{background:#fdd835}
+button,select{padding:8px;font-size:15px}
+</style></head><body>
+<h2>Ukaguzi wa Kitabu (hatua ya 1, bila AI)</h2>
+<input type="file" id="f" accept="application/pdf">
+<div id="h" class="k">Pakia PDF. Faili halitumwi popote.</div>
+<div id="o"></div>
+<div class="k"><button id="nyuma">◀</button> <select id="s"></select> <button id="mbele">▶</button><div id="u"></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+const $=i=>document.getElementById(i);
+const el=(t,x,c)=>{const e=document.createElement(t);if(x)e.textContent=x;if(c)e.className=c;return e;};
+let pdf,kurasa=[],makosa=[];
+const maneno=t=>new Set((t.toLowerCase().match(/[\p{L}\p{N}]+/gu)||[]).filter(w=>w.length>2&&!/^(the|which|what|following|best|describes|term|and|that|for|are|you|kwa|nini|ipi)$/.test(w)));
+const fanana=(a,b)=>{let n=0;a.forEach(w=>b.has(w)&&n++);return n/((a.size+b.size-n)||1);};
+const safi=t=>(t||'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'');
+
+async function soma(n){
+  const p=await pdf.getPage(n),v=p.getViewport({scale:1}),c=await p.getTextContent(),safu=[];
+  c.items.filter(i=>i.str.trim()).forEach(i=>{
+    const x=i.transform[4],y=v.height-i.transform[5],h=i.height||10;
+    let r=safu.find(r=>Math.abs(r.y-y)<4);if(!r)safu.push(r={y,h,v:[]});
+    r.v.push({x,s:i.str,w:i.width});
+  });
+  safu.sort((a,b)=>a.y-b.y);
+  return {n,W:v.width,H:v.height,safu:safu.map(r=>{r.v.sort((a,b)=>a.x-b.x);const x=r.v[0].x,m=r.v[r.v.length-1];
+    let t='',mw=null;r.v.forEach(i=>{if(mw!==null&&i.x-mw>r.h*.15)t+=' ';t+=i.s;mw=i.x+i.w;});
+    return {t:t.normalize('NFKC').replace(/\s+/g,' ').trim(),x,y:r.y,h:r.h,w:m.x+m.w-x,uk:n};})};
+}
+/* Maswali na majibu: mtihani → sehemu → namba */
+function changanua(){
+  const maswali=[],majibu={},vichwa=[];let jibu=false,mt='',seh='',q=null,yaliyomo=false;
+  kurasa.forEach(p=>p.safu.forEach((r,i)=>{
+    const t=r.t;if(t===String(p.n))return;
+    if(/^(contents|yaliyomo)$/i.test(t)){yaliyomo=true;return;}
+    let m;
+    if(/^(answers|majibu)$/i.test(t)){jibu=true;q=null;yaliyomo=false;return;}
+    if((m=t.match(/^(Examination|Mtihani wa) (\d+)$/i))){mt=m[2];q=null;yaliyomo=false;if(!jibu)vichwa.push(r);return;}
+    if(/^(Section|Sehemu) [A-Z]\b/i.test(t)){seh=t;q=null;return;}
+    if(!mt||yaliyomo)return;
+    const michoro=/diagram|michoro/i.test(seh);
+    if((m=t.match(/^(\d+)\.\s*(.*)$/))&&!(michoro&&q)){
+      q={k:mt+':'+m[1],mt,no:+m[1],seh,s:m[2],c:{},r,michoro};
+      if(jibu)majibu[q.k]=q;else maswali.push(q);return;
+    }
+    if(!q)return;
+    if(!jibu&&(m=t.match(/^([A-D])\.\s*(.*)$/))){q.c[m[1]]=m[2];q.mwisho=m[1];return;}
+    if(michoro&&/^\d+\./.test(t))return;
+    if(q.mwisho)q.c[q.mwisho]+=' '+t;else q.s+=' '+t;
+  }));
+  return {maswali,majibu,vichwa};
+}
+function kagua(){
+  const {maswali,majibu,vichwa}=changanua();makosa=[];
+  const ongeza=(daraja,aina,r,maelezo,pendekezo)=>makosa.push({daraja,aina,r,maelezo,pendekezo});
+  const jina=q=>'Mtihani '+q.mt+' Q'+q.no;
+  maswali.forEach(q=>{
+    const a=majibu[q.k],h=Object.keys(q.c);
+    if(!a)ongeza('MAKUBWA','Hakuna jibu',q.r,jina(q)+': '+q.s,'Ongeza jibu.');
+    if(h.length){
+      if(h.length<4)ongeza('KATI','Machaguo pungufu',q.r,jina(q)+' ina machaguo '+h.length,'Kamilisha A–D.');
+      if(new Set(h.map(k=>safi(q.c[k]))).size<h.length)ongeza('MAKUBWA','Machaguo yanayojirudia',q.r,jina(q),'Badilisha chaguo.');
+      if(a){const m=a.s.match(/^([A-D])\.\s*(.*)$/);
+        if(!m||!q.c[m[1]])ongeza('MAKUBWA','Jibu halipo kwenye machaguo',a.r,jina(q)+': '+a.s,'Sahihisha herufi ya jibu.');
+        else if(safi(m[2])!==safi(q.c[m[1]]))ongeza('KATI','Jibu halilingani na chaguo',a.r,jina(q)+': “'+m[2]+'” / “'+q.c[m[1]]+'”','Linganisha maandishi.');
+      }
+    }else if(a&&!q.michoro){
+      if(/^(describe|explain|eleza|fafanua)/i.test(q.s)&&a.s.split(' ').length<4)ongeza('KATI','Jibu fupi mno (linawezekana)',a.r,jina(q)+': '+a.s,'Toa maelezo kamili.');
+      if(/^\p{Ll}/u.test(a.s))ongeza('MADOGO','Herufi ndogo mwanzoni',a.r,jina(q)+': '+a.s,'Anza kwa herufi kubwa.');
+    }
+    if(!q.michoro&&!/[.?:!]$/.test(q.s.trim()))ongeza('MADOGO','Alama ya mwisho inakosekana',q.r,jina(q)+': '+q.s,'Weka nukta au alama ya swali.');
+  });
+  Object.values(majibu).forEach(a=>{if(!maswali.some(q=>q.k===a.k))ongeza('KATI','Jibu bila swali',a.r,jina(a),'Kagua namba.');});
+  /* Marudio: maneno yanayofanana, au jibu lile lile */
+  const jibuLa=q=>{const a=majibu[q.k];return a?safi(a.s.replace(/^[A-D]\.\s*/,'')):'';};
+  const W=maswali.map(q=>maneno(q.s));
+  maswali.forEach((q,i)=>{
+    for(let j=0;j<i;j++){
+      const p=maswali[j],f=fanana(W[i],W[j]);
+      if(q.michoro||p.michoro)continue;
+      if(f>=.75||(f>=.35&&jibuLa(q)&&jibuLa(q)===jibuLa(p))){
+        ongeza(p.mt===q.mt?'KATI':'MADOGO',f>.95?'Swali limenakiliwa':'Huenda limerudiwa',q.r,jina(q)+' (uk. '+q.r.uk+') linafanana na '+jina(p)+' (uk. '+p.r.uk+'): '+q.s,'Badilisha au ondoa moja.');break;
+      }
+    }
+  });
+  const J={};maswali.forEach(q=>{const k=jibuLa(q);if(k&&k.length<40)(J[k]=J[k]||[]).push(q);});
+  Object.values(J).filter(g=>g.length>3).forEach(g=>ongeza('KATI','Dhana inarudiwa mno',g[0].r,'Jibu “'+majibu[g[0].k].s+'” mara '+g.length+': '+g.map(q=>jina(q)+' (uk. '+q.r.uk+')').join(', '),'Punguza na ongeza mada nyingine.'));
+  /* Uchapishaji */
+  vichwa.forEach(r=>{const p=kurasa[r.uk-1];if(p.safu.findIndex(x=>x.y===r.y)>1)ongeza('MADOGO','Mtihani unaanza katikati ya ukurasa',r,r.t,'Anzisha ukurasa mpya.');});
+  kurasa.forEach(p=>{
+    const t=p.safu.filter(r=>r.t!==String(p.n));
+    if(!t.length)ongeza('MADOGO','Ukurasa bila maandishi (mtupu au picha)',{uk:p.n,x:0,y:0,w:0,h:0},'Uk. '+p.n,'Hakiki kwa macho; haukukaguliwa.');
+    const y=t.findIndex(r=>/^(contents|yaliyomo)$/i.test(r.t));
+    if(y>=0&&!t.slice(y+1).some(r=>/(\.{3,}|\s)\d{1,3}$/.test(r.t.replace(/(Examination|Mtihani wa) \d+$/i,''))))ongeza('MADOGO','Yaliyomo hayana namba za kurasa',t[y],t[y].t,'Weka namba za kurasa.');
+  });
+  return maswali.length;
+}
+async function onyesha(n){
+  n=Math.min(Math.max(n,1),pdf.numPages);$('s').value=n;
+  const p=await pdf.getPage(n),v=p.getViewport({scale:1.6}),c=el('canvas');c.width=v.width;c.height=v.height;
+  await p.render({canvasContext:c.getContext('2d'),viewport:v}).promise;
+  if(+$('s').value!==n)return;
+  $('u').textContent='';$('u').append(c);const k=kurasa[n-1];
+  makosa.filter(m=>m.r.uk===n&&m.r.w).forEach(m=>{const d=el('div','','a '+m.daraja);
+    d.style.cssText='left:'+m.r.x/k.W*100+'%;top:'+(m.r.y-m.r.h)/k.H*100+'%;width:'+m.r.w/k.W*100+'%;height:'+(m.r.h*1.3)/k.H*100+'%';$('u').append(d);});
+}
+$('f').onchange=async()=>{
+  const f=$('f').files[0];if(!f)return;$('o').textContent='';$('h').textContent='Inasoma…';
+  try{
+    pdfjsLib.GlobalWorkerOptions.workerSrc=pdfjsLib.GlobalWorkerOptions.workerSrc||'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;kurasa=[];$('s').textContent='';
+    for(let n=1;n<=pdf.numPages;n++){$('h').textContent='Inasoma ukurasa '+n+'/'+pdf.numPages;kurasa.push(await soma(n));$('s').add(new Option('Ukurasa '+n,n));}
+    const q=kagua(),idadi=d=>makosa.filter(m=>m.daraja===d).length;
+    $('h').textContent=f.name+' · kurasa '+pdf.numPages+' · maswali '+q+' · Makubwa '+idadi('MAKUBWA')+', Ya kati '+idadi('KATI')+', Madogo '+idadi('MADOGO')+(q?'. Usahihi wa kitaaluma na lugha HAVIJAKAGULIWA.':'. Maswali hayakutambuliwa; hayajakaguliwa.');
+    makosa.sort((a,b)=>a.r.uk-b.r.uk).forEach((m,i)=>{const d=el('div','','k e '+m.daraja);
+      d.append(el('b',(i+1)+'. '+m.aina+' · uk. '+m.r.uk),el('div',m.maelezo),el('i',m.pendekezo));
+      d.onclick=()=>{onyesha(m.r.uk);$('u').scrollIntoView();};$('o').append(d);});
+    onyesha(1);
+  }catch(e){$('h').textContent='Imeshindikana: '+e.message;}
+};
+$('s').onchange=()=>onyesha(+$('s').value);$('nyuma').onclick=()=>pdf&&onyesha(+$('s').value-1);$('mbele').onclick=()=>pdf&&onyesha(+$('s').value+1);
+</script></body></html>
