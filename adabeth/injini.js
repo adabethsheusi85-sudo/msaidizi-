@@ -1,5 +1,4 @@
 
-
 /* ADABETH: injini ya kitabu. Moduli huru; inatumia $, el, miradi, andika, M za index.html */
 (function(){
 const DIBAJI='Kitabu hiki kimeandaliwa kumsaidia mwanafunzi kufanya mazoezi na kujipima. Mzazi na mwalimu wanahimizwa kufuatilia kazi yake.';
@@ -191,9 +190,16 @@ let maktaba;
 const script=src=>new Promise((ok,no)=>{const c=el('script');c.src=src;c.onload=ok;c.onerror=()=>{c.remove();no(new Error(src));};document.head.append(c);});
 /* picha: maktaba-michoro.js; lebo za Kiswahili na English: michoro-mtihani.js (D na EN) */
 const lebaTayari=async()=>{
-  if(!window.MichoroMitihani)await script('../michoro-mtihani.js?v=12');
-  if(!window.MichoroMitihani)throw new Error('ongeza mstari wa window.MichoroMitihani kwenye michoro-mtihani.js');
+  if(window.MichoroMitihani)return;
+  /* inasoma D na EN moja kwa moja; michoro-mtihani.js haihitaji kuhaririwa */
+  const r=await fetch('../michoro-mtihani.js',{cache:'no-store'});
+  if(!r.ok)throw new Error('michoro-mtihani.js haipo kwenye folder kuu');
+  const t=await r.text(),a=t.indexOf('var D'),b=t.indexOf('function maktaba');
+  if(a<0||b<a)throw new Error('michoro-mtihani.js haikusomeka');
+  window.MichoroMitihani=new Function(t.slice(a,b)+';return {D:D,EN:typeof EN==="undefined"?{}:EN};')();
 };
+/* Google Translate isibadilishe lugha ya app */
+document.documentElement.setAttribute('translate','no');document.documentElement.classList.add('notranslate');
 const pakia=()=>maktaba||(maktaba=(async()=>{
   if(!window.MaktabaMichoro)await script('maktaba-michoro.js');
   await lebaTayari();
@@ -281,3 +287,4 @@ new MutationObserver(miradiUpya).observe($('orodha'),{childList:true});
 miradiUpya();
 lebaTayari().then(orodha).catch(()=>{});
 })();
+
