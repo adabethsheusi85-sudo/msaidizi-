@@ -449,8 +449,8 @@ async function weka(exam, topics, subject){
     (nini ? nini : parts.map(function(p,i){ return 'ABC'[i] + ' = ' + p[2]; }).join('\n'));
   return true;
 }
-function ujumbe(box, t){ var d = document.createElement('div'); d.className = 'mt-warn'; d.textContent = t; box.prepend(d); }window.MichoroMitihani = { D: D, EN: EN };
-function unganisha(){
+function ujumbe(box, t){ var d = document.createElement('div'); d.className = 'mt-warn'; d.textContent = t; box.prepend(d); }
+window.MichoroMitihani = { D: D, EN: EN }; unganisha(){
 var prev = window.generateMitihani;
 if (typeof prev !== 'function') return;
 window.generateMitihani = async function(){
