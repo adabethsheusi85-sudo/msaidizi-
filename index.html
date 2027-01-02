@@ -13984,11 +13984,18 @@ var n=0,iv=setInterval(function(){
   }
   var inapakia=false;
   window.mkmFungua=function(){
-    if(window.MaktabaMichoro) return dirisha();
+    var h=document.getElementById('mkm_hali');
+    if(!h){ h=el('div','', 'position:fixed;left:10px;right:10px;bottom:20px;z-index:100001;background:#111;color:#fff;padding:12px;border-radius:8px;text-align:center'); h.id='mkm_hali'; document.body.appendChild(h); h.onclick=function(){ h.remove(); }; }
+    function onyesha(){
+      try{ dirisha(); document.body.lastElementChild.style.zIndex='100001'; h.remove(); }
+      catch(e){ h.textContent='Kosa la maktaba: '+e.message+' (gusa kufunga)'; document.body.appendChild(h); }
+    }
+    if(window.MaktabaMichoro) return onyesha();
+    h.textContent='Inapakia maktaba ya michoro (MB 3.8)... subiri';
     if(inapakia) return; inapakia=true;
     var s=document.createElement('script'); s.src='maktaba-michoro.js';
-    s.onload=function(){ inapakia=false; dirisha(); };
-    s.onerror=function(){ inapakia=false; s.remove(); alert('Maktaba haikupatikana. Hakikisha maktaba-michoro.js imepakiwa pamoja na index, kisha jaribu tena.'); };
+    s.onload=function(){ inapakia=false; onyesha(); };
+    s.onerror=function(){ inapakia=false; s.remove(); h.textContent='Maktaba haikupatikana. Angalia mtandao, kisha jaribu tena. (gusa kufunga)'; };
     document.body.appendChild(s);
   };
 })();
