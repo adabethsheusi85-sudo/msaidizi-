@@ -1,6 +1,5 @@
 
 
-
 <!DOCTYPE html>
 <html lang="sw" translate="no">
 <head>
@@ -2691,6 +2690,14 @@ const ENG4_MARKS = { dictation:1, mcq:1, formWords:1, chooseWord:1, comprehensio
 let mtWarning = '';
 
 // Kichwa cha sehemu: sec.heading (ikiwepo) au "LABEL NAMBA — kichwa" (chaguo-msingi SEHEMU, kama awali)
+// Msingi: namba ya swali ianze mstari wake, chini ya jina la sehemu (masomo yote)
+function pangaKichwa(h){
+  let m;
+  if((m = h.match(/^(\d{1,2})\.\s*(SEHEMU\s+[A-E]\b\s*:?(?:\s*\([^)]*\))?)\s*(.*)$/i))) return m[2] + (m[3] ? '<br>' + m[1] + '. ' + m[3] : '');
+  if(/\s+—\s+\d{1,2}\./.test(h)) return h.replace(/\s+—\s+(?=\d{1,2}\.)/, '<br>');
+  if((m = h.match(/^(SEHEMU\s+[A-E]\b\s*:?(?:\s*\([^)]*\))?)\s*(?:—\s*)?(.*?)[\s,]+(\d{1,2})\.?$/i)) && m[2] && !/alama$/i.test(m[2])) return m[1] + '<br>' + m[3] + '. ' + m[2];
+  return h;
+}
 function secHeading(sec){
   if(sec && sec.heading) return String(sec.heading);
   return (sec.label || secT('SEHEMU','SECTION')) + ' ' + sec.number + (sec.title ? ' — ' + sec.title : '');
@@ -4500,6 +4507,8 @@ function sci7BuildPrompt(topics, problems, gradeNum, needQ8){
     ' \"q6\":[{\"q\":\"Vifaa gani hutumika kumwokoa mtu aliyejaribu kwenye maji?\",\"ans\":\"Boya la kuokolea\"}],\\n' +
     ' \"q7\":{\"diagram\":\"Mchoro wa mfumo wa upumuaji wa binadamu wenye sehemu tatu zilizowekewa herufi A, B na C\",\"items\":[{\"q\":\"Jina la sehemu iliyoonyeshwa kwa herufi A ni ____\",\"ans\":\"Koo la hewa\"}]}' +
     (needQ8 ? ',\\n \"q8\":[{\"q\":\"Swali la kueleza au kukokotoa 1\",\"ans\":\"Jibu\"},{\"q\":\"Swali 2\",\"ans\":\"Jibu\"}]' : '') + '}';
+  // Mfano ni wa MUUNDO tu: ondoa maandishi halisi ili AI isiyanakili
+  const muundo = ex.replace(/(?<=[:\[,]\s*)"(?:[^"\\]|\\.){2,}"(?=\s*[,\]}])/g, '"..."');
   let p = 'MTIHANI MZIMA UNATAKIWA UANDIKWE KWA KISWAHILI SANIFU RAHISI. Hii ni karatasi ya somo la SAYANSI NA TEKNOLOJIA.\\n' +
     'Wewe ni mtunzi wa mitihani ya shule za msingi Tanzania (mtindo wa Halmashauri / TAMISEMI / NECTA).\\n' +
     'Andika YALIYOMO ya mtihani wa Sayansi na Teknolojia wa ' + level + ' kuhusu mada hizi: \"' + topics + '\".\\n' +
@@ -4512,7 +4521,7 @@ function sci7BuildPrompt(topics, problems, gradeNum, needQ8){
     'Q4 \"q4\": maswali ' + S.q4 + ', Q5 \"q5\": maswali ' + S.q5 + ', Q6 \"q6\": maswali ' + S.q6 + ' ya majibu mafupi (neno moja hadi sentensi moja); kila kipengele kiwe na \"q\" na \"ans\". Ni maswali ya kuandika jibu fupi (taja, eleza kazi, andika jina, kwa nini). Q4, Q5 na Q6 zihusu mada tofauti kati ya zilizotolewa.\\n' +
     'Q7 \"q7\": mchoro utachorwa na mwalimu: \"diagram\" = maelezo mafupi ya mchoro unaohitajika (kitu gani, na sehemu zipi zimewekewa herufi C, D, E... au A, B, C), na \"items\" = maswali ' + S.q7 + ' yanayorejea herufi za mchoro huo (mf. jina la sehemu A, kazi ya sehemu B, madhara/hatua inayofuata), kila moja na \"ans\".\\n' +
     (needQ8 ? 'Q8 \"q8\": maswali ' + S.q8 + ' ya kueleza au kukokotoa (ikiwa ni hesabu, onyesha namba kamili na jibu liwe sahihi; kitengo kiwe wazi), kila moja na \"q\" na \"ans\".\\n' : '') +
-    '\\nMFANO WA MUUNDO (muundo tu - USINAKILI maudhui; toa idadi kamili katika kila array):\\n' + ex + '\\nUKUMBUSHO WA MWISHO: JSON yote iwe kwa Kiswahili.';
+    '\\nMFANO WA MUUNDO (muundo tu - USINAKILI maudhui; toa idadi kamili katika kila array):\\n' + muundo + '\\nUKUMBUSHO WA MWISHO: JSON yote iwe kwa Kiswahili.';
   if(problems && problems.length){
     p += '\\n\\nJIBU LAKO LA AWALI LILIKATALIWA KWA SABABU: ' + problems.join('; ') + '.\\nRudisha JSON KAMILI tena na kila kipengele kwa idadi kamili.';
   }
@@ -4632,14 +4641,14 @@ function sci7BuildExam(d, gradeNum, topics){
   });
 
   sections.push({
-    number: 'B.4', heading: 'SEHEMU B (ALAMA ' + mB + ') — Jibu maswali yote katika sehemu hii — 4.',
+    number: 'B.4', heading: 'SEHEMU B (ALAMA ' + mB + ') — Jibu maswali yote katika sehemu hii — 4. Jibu maswali yafuatayo',
     note: marks(S.q4 * M.b), questions: d.q4.map((x, i) => shortQ(x, M.b, i))
   });
   sections.push({
-    number: 'B.5', heading: '5.', note: marks(S.q5 * M.b), questions: d.q5.map((x, i) => shortQ(x, M.b, i))
+    number: 'B.5', heading: '5. Jibu maswali yafuatayo', note: marks(S.q5 * M.b), questions: d.q5.map((x, i) => shortQ(x, M.b, i))
   });
   sections.push({
-    number: 'B.6', heading: '6.', note: marks(S.q6 * M.b), questions: d.q6.map((x, i) => shortQ(x, M.b, i))
+    number: 'B.6', heading: '6. Jibu maswali yafuatayo', note: marks(S.q6 * M.b), questions: d.q6.map((x, i) => shortQ(x, M.b, i))
   });
 
   // Q7: mchoro — mwalimu anaambatanisha mchoro (kitufe cha mchoro kwenye swali)
@@ -4997,7 +5006,7 @@ function renderExamEditor(){
   html += `<h2 class="exam-title">${escapeHtml(examData.examTitle||"")}</h2>`;
   examData.sections.forEach((sec, si) => {
     html += `<div class="sec-block" data-sec="${si}">
-      <div class="sec-header"><h3>${escapeHtml(secHeading(sec))}</h3><span class="sec-note">${escapeHtml(sec.note||"")}</span></div>
+      <div class="sec-header"><h3>${/DARASA/i.test(examData.examTitle||'') ? pangaKichwa(escapeHtml(secHeading(sec))) : escapeHtml(secHeading(sec))}</h3><span class="sec-note">${escapeHtml(sec.note||"")}</span></div>
       <div class="q-list${examData.workLabel?' wk-wide':''}" id="qlist-${si}">`;
     if(examData.workTable) html += '<div class="q-item q-colhead"><div class="q-num">NA</div><div class="q-text">SWALI</div><div class="q-work">'+(examData.workLabel||'KAZI')+'</div><div class="q-work q-ans">JIBU</div></div>';
     (sec.questions||[]).forEach((q, qi) => {
@@ -13985,6 +13994,61 @@ var n=0,iv=setInterval(function(){
 })();
 </script>
 <script src="studio.js"></script><script src="exam-quality.js?v=5"></script><script src="michoro-mtihani.js?v=10"></script><script src="adabeth/mlango.js"></script>
+<script>
+/* TUNGA UPYA swali moja (masomo yote). Paneli iko nje ya karatasi, haichapishwi. */
+(function(){
+  const asili = window.renderExamEditor; if(!asili) return;
+  function el(t, x, cls){ const e = document.createElement(t); if(x) e.textContent = x; if(cls) e.className = cls; return e; }
+  function paneli(){
+    const out = document.getElementById('mt_output'); let p = document.getElementById('tu_paneli');
+    if(!p){ p = el('details', '', 'no-print'); p.id = 'tu_paneli'; out.parentNode.insertBefore(p, out.nextSibling); }
+    p.textContent = ''; if(!examData || !examData.sections) return;
+    p.append(el('summary', '🔁 Tunga upya swali'));
+    examData.sections.forEach((s, si) => (s.questions||[]).forEach((q, qi) => {
+      const d = el('div'), b = el('button', 'Tunga upya');
+      d.style.cssText = 'padding:8px 0;border-bottom:1px solid #ccc';
+      d.append(el('div', 'Swali ' + (s.number||si+1) + ' ' + (q.roman||'') + ': ' + String(q.text||'').slice(0, 90)), b);
+      b.onclick = () => tunga(s, q, d, b); p.append(d);
+    }));
+  }
+  async function tunga(s, q, d, b){
+    const mtihani = examData, ufunguo = mtihani.answerKey || '', zamani = window.MT_VARIANT_NOTE;
+    b.disabled = true; b.textContent = 'Inatunga…';
+    try{
+      window.MT_VARIANT_NOTE = ' '; // thamani ya "truthy": inawasha temperature 0.7
+      const raw = await callClaude('Badilisha SWALI MOJA la mtihani kwa swali JIPYA tofauti: somo, mada, lugha, aina, muundo na alama zile zile. Rekebisha JIBU LAKE TU ndani ya marking scheme; majibu mengine yabaki herufi kwa herufi.\n' +
+        'Mtihani: ' + mtihani.examTitle + '\nSehemu ' + s.number + ': ' + (s.title||'') + ' ' + (s.note||'') + '\nSwali ' + (q.roman||'') + ': ' + q.text + '\nMARKING SCHEME:\n' + ufunguo +
+        '\nJibu JSON pekee: {"text":"swali jipya","jibu":"jibu jipya","answerKey":"marking scheme yote iliyorekebishwa"}', 4000);
+      const j = JSON.parse(raw.replace(/```json|```/g, '').trim());
+      const mistari = t => t.split('\n').map(x => x.trim()).filter(Boolean);
+      const A = mistari(ufunguo), B = mistari(String(j.answerKey||''));
+      if(!j.text || j.text.trim() === String(q.text).trim()) throw new Error('AI haikutoa swali jipya.');
+      if(ufunguo && (Math.abs(A.length - B.length) > 2 || B.filter(x => !A.includes(x)).length > 4)) throw new Error('AI ilibadilisha majibu mengi mno. Jaribu tena.');
+      const box = el('div'); box.style.whiteSpace = 'pre-wrap';
+      const K = el('button', 'Kubali'), T = el('button', 'Kataa');
+      box.append(el('div', 'JIPYA: ' + j.text + '\nJIBU: ' + (j.jibu||'') + '\n\nMistari iliyobadilika kwenye majibu:\n' + (B.filter(x => !A.includes(x)).join('\n') || '(hakuna)')), K, T);
+      d.append(box);
+      K.onclick = () => {
+        if(examData !== mtihani || (mtihani.answerKey||'') !== ufunguo){ box.textContent = 'Mtihani umebadilika. Bonyeza Tunga upya tena.'; b.disabled = false; return; }
+        q.text = j.text; if(ufunguo) mtihani.answerKey = j.answerKey; window.renderExamEditor();
+      };
+      T.onclick = () => { box.remove(); b.disabled = false; };
+    }catch(e){ alert('Haikufanikiwa: ' + e.message); b.disabled = false; }
+    finally{ window.MT_VARIANT_NOTE = zamani; b.textContent = 'Tunga upya'; }
+  }
+  function mistariYaMchoro(){
+    if(!examData || !/DARASA/i.test(examData.examTitle||'')) return;
+    (examData.sections||[]).forEach(s => (s.questions||[]).forEach(q => {
+      const t = String(q.text||''), m = t.match(/\b([a-e])((?:\s*,\s*[a-e])*)\s*,?\s+na\s+([a-e])\b/i);
+      if(!m || !/mchoro/i.test(t + ' ' + (s.heading||s.title||'')) || /[a-e]\s+ni\s*[._…]{3}/i.test(t)) return;
+      if((s.questions||[]).some(o => o !== q && /herufi\s+[a-e]\b/i.test(o.text||''))) return;
+      q.text = t + [m[1], ...m[2].split(',').map(x => x.trim()).filter(Boolean), m[3]].map(h => '\n' + h.toUpperCase() + ' ni ..............................').join('');
+    }));
+  }
+  window.renderExamEditor = function(){ mistariYaMchoro(); const r = asili.apply(this, arguments); paneli(); return r; };
+})();
+</script>
 </body>
 </html>
+
 
