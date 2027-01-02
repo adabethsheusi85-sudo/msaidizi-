@@ -111,6 +111,13 @@ function loadSummary(u){
       });
       html+='</table>';
     }else html+='<p class="mut">Bado hakuna kamisheni. Zitaonekana hapa mwalimu uliyemleta akilipia.</p>';
+    var c=Array.isArray(j.customers)?j.customers:[];
+    if(c.length){
+      html+='<p><b>Walimu uliowaleta</b></p><table class="hist"><tr><th>Na.</th><th>Alijiunga</th><th>Malipo</th></tr>';
+      c.forEach(function(e){var d='';try{d=new Date(e.date).toLocaleDateString('sw-TZ')}catch(_){}
+        html+='<tr><td>'+esc(String(e.no))+'</td><td>'+esc(d)+'</td><td>'+(e.paid?'✅ Amelipa':'⏳ Bado')+'</td></tr>'});
+      html+='</table>';
+    }
     html+='<p><small>Kamisheni inashikiliwa siku 7 baada ya malipo ya mwalimu kuthibitishwa. Taarifa za walimu hazionyeshwi kwa faragha yao.</small></p>';
     box.innerHTML=html;
   }).catch(function(){box.innerHTML='<p class="err">Imeshindwa kuunganisha. Angalia intaneti kisha fungua upya ukurasa.</p>'});
