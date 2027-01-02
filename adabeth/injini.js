@@ -1,4 +1,5 @@
 
+
 /* ADABETH: injini ya kitabu. Moduli huru; inatumia $, el, miradi, andika, M za index.html */
 (function(){
 const DIBAJI='Kitabu hiki kimeandaliwa kumsaidia mwanafunzi kufanya mazoezi na kujipima. Mzazi na mwalimu wanahimizwa kufuatilia kazi yake.';
@@ -87,8 +88,38 @@ function orodha(){
     if(x.aina==='mchoro'||x.aina==='kuoanisha')h.hidden=true;
     h.onclick=async()=>{const t=prompt('Swali | chaguo... | Jibu',[x.s,...x.c,x.j].join(' | '));if(!t)return;Object.assign(x,changanua(t));$('i-sawa').checked=false;await hifadhi();orodha();};
     f.onclick=async()=>{if(!confirm('Futa swali hili?'))return;p.maswali.splice(i,1);await hifadhi();orodha();};
-    d.append(h,f);o.append(d);
+    d.append(h,f);
+    if(x.aina!=='mchoro'){const u=el('button','Tunga upya');u.onclick=()=>tungaUpya(p,x,d,u);d.append(u);}
+    if(x.zamani){const z=el('button','Rudisha la awali');z.onclick=async()=>{p.maswali[i]=x.zamani;$('i-sawa').checked=false;chapa.textContent='';await hifadhi();orodha();};d.append(z);}
+    o.append(d);
   });
+}
+/* TUNGA UPYA: pendekezo moja; halibadilishi kitu bila KUBALI */
+async function tungaUpya(p,x,d,b){
+  const aina=ainaYa(x),[muundo,idadi]={kuchagua:['Kuchagua (A-D)',5],mafupi:['Majibu mafupi',3],maelezo:['Maelezo',1],kuoanisha:['Kuoanisha',1]}[aina];
+  const mada=x.mada,ziada=(p.ziada||[]).includes(mada),lugha=$('i-lugha').value;
+  const alama=y=>safi(y.s+(y.c||[]).join()+(y.k||[]).join());
+  const maandishi=y=>[y.s,...(y.c||[]),...(y.k||[]).map((k,i)=>k+' = '+((y.h||[])[i]||'')),'Jibu: '+(y.j||'')].join('\n');
+  b.disabled=true;ujumbe('AI inatunga swali mbadala…');
+  try{
+    const r=await seva('/tunga',{lugha,darasa:ziada?mada.split(': ')[0]:p.darasa,somo:p.somo,mada:ziada?mada.slice(mada.indexOf(': ')+2):mada,muundo,idadi,epuka:p.maswali.filter(y=>y.mada===mada).map(y=>y.k?y.k.join('; '):y.s).slice(-30)});
+    const j=await r.json();if(!r.ok)throw new Error(j.error||'Hitilafu '+r.status);
+    let n=(j.maswali||[]).map(y=>Object.assign({},y,{aina,mada})).find(y=>halali(y)&&!p.maswali.some(z=>alama(z)===alama(y)));
+    if(!n)throw new Error('AI haikutoa swali jipya linalofaa. Jaribu tena.');
+    const box=el('div','','kitabu'),maelezo=el('div'),K=el('button','Kubali'),T=el('button','Kataa'),H=el('button','Hariri');
+    const chora=()=>{maelezo.textContent='PENDEKEZO JIPYA\n'+maandishi(n);maelezo.style.whiteSpace='pre-wrap';};
+    const amua=async kubali=>{
+      const i=p.maswali.indexOf(x);if(i<0)return orodha();
+      (p.historia=p.historia||[]).push({zamani:x,mpya:n,kubali,tarehe:new Date().toISOString()});
+      if(kubali){p.maswali[i]=Object.assign({},n,{zamani:x});$('i-sawa').checked=false;chapa.textContent='';}
+      await hifadhi();orodha();ujumbe(kubali?'Swali limebadilishwa. Kagua maswali tena.':'Pendekezo limekataliwa.');
+    };
+    K.onclick=()=>{if(!halali(n))return ujumbe('Swali hili halijakamilika. Lihariri kwanza.');amua(true);};
+    T.onclick=()=>amua(false);
+    H.hidden=aina==='kuoanisha';
+    H.onclick=()=>{const t=prompt('Swali | chaguo... | Jibu',[n.s,...(n.c||[]),n.j].join(' | '));if(!t)return;n=Object.assign({},n,changanua(t));chora();};
+    chora();box.append(maelezo,K,T,H);d.append(box);ujumbe('Linganisha, kisha Kubali au Kataa.');
+  }catch(e){ujumbe(e.message);b.disabled=false;}
 }
 function changanua(mstari){
   const v=mstari.split('|').map(t=>t.trim());
