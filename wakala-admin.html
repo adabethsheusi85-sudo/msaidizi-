@@ -75,8 +75,13 @@ function commView(){
   +'<div class="card"><b>1. Kuhusisha mwalimu na wakala</b><div class="mut">Weka Account ID ya mwalimu na code ya wakala. Mwalimu mmoja anahusishwa na wakala mmoja tu.</div><input id="lt" placeholder="Account ID ya mwalimu"><input id="lc" placeholder="Code ya wakala (mf. ABC234)" autocapitalize="characters"><button id="lb">Unganisha</button></div>'
   +'<div class="card"><b>2. Thibitisha malipo ya kwanza ya mwalimu</b><div class="mut">Baada ya kuthibitisha malipo ya mwalimu aliyehusishwa, weka Transaction ID ya malipo hayo. Kamisheni hupatikana mara moja tu kwa mwalimu, na hushikiliwa siku 7.</div><input id="ct" placeholder="Account ID ya mwalimu"><input id="cx" placeholder="Transaction ID" autocapitalize="characters"><button id="cb">Rekodi kamisheni</button></div>'
   +'<div id="msg" class="msg"></div>'
-  +'<div class="card"><b>3. Wanaodai kamisheni</b><div id="due" class="mut">Inapakia...</div></div>';
+  +'<div class="card"><b>3. Wanaodai kamisheni</b><div id="due" class="mut">Inapakia...</div></div><div class="card"><b>4. Walimu walioletwa na mawakala</b><div id="tch" class="mut">Inapakia...</div></div>';
   $('bk').onclick=load;
+  api('/agent-admin/teachers',{}).then(function(r){var box=$('tch');if(!box)return;
+    if(!r.ok){box.textContent=msgOf(r);return}
+    var it=(r.j&&r.j.items)||[];
+    box.innerHTML=it.length?it.map(function(x){return '<p>'+(x.paid?'✅ Amelipa':'⏳ Bado')+' · <b>'+esc(x.name||'(bila jina)')+'</b><br>'+esc(x.phone||x.email||'')+' · Wakala: '+esc(x.agentId||'')+'<br><small>Account ID: '+esc(x.teacherUid)+'</small></p>'}).join(''):'Bado hakuna.';
+  }).catch(function(){var box=$('tch');if(box)box.textContent='Imeshindwa kuunganisha.'});
   $('lb').onclick=function(){var t=$('lt').value.trim(),c=$('lc').value.trim();if(!t||!c){say('Jaza Account ID na code.','err');return}
     $('lb').disabled=true;say('Inaunganisha...');
     api('/agent-admin/link',{teacherUid:t,code:c}).then(function(x){$('lb').disabled=false;if(x.ok){say('Imeunganishwa na wakala '+x.j.agentId+' ✔','ok');$('lt').value='';$('lc').value=''}else say(msgOf(x),'err')}).catch(function(){$('lb').disabled=false;say('Imeshindwa kuunganisha.','err')})};
