@@ -1,5 +1,6 @@
 
 
+
 <!DOCTYPE html>
 <html lang="sw" translate="no">
 <head>
@@ -2601,6 +2602,7 @@ async function callClaude(prompt, maxTokens, extra){
   for(const m of models){
     const body = { model: m, max_tokens: maxTokens || 2000, messages: [{ role:"user", content: prompt }] };
     if(extra){ Object.assign(body, extra); if(!/gpt-oss/i.test(m)) delete body.reasoning_effort; } // reasoning_effort ni ya gpt-oss tu
+    if(window.MT_VARIANT_NOTE) body.temperature = 0.7; // mitihani tu: punguza marudio
     try{
       response = await fetch(PH_PROXY_URL, {
         method:"POST",
